@@ -419,6 +419,17 @@ describe('keywordFieldChecks', () => {
     });
   });
 
+  it.each([
+    ['记账,管理,記帳', 10],
+    ['记账,管理,記帳,ai', 8],
+  ])('scores keyword field hygiene for %s as %i', (keywordField, score) => {
+    const checks = keywordFieldChecks(appStoreContext({ keywordField }));
+
+    expect(
+      checks.find((item) => item.id === 'keyword-field-hygiene'),
+    ).toMatchObject({ score });
+  });
+
   it('flags the company name', () => {
     const checks = keywordFieldChecks(
       appStoreContext({

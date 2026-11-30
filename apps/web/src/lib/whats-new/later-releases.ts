@@ -17,6 +17,11 @@ export const LATER_RELEASES: readonly Release[] = [
         title: "Unexpected ranking losses are checked again",
         text: "When an App Store keyword suddenly loses a recent top ten position, the table shows the last confirmed position while the next check is pending.",
       },
+      {
+        kind: "fixed",
+        title: "Two-character Chinese keywords",
+        text: "Keywords written entirely in Chinese characters can be two characters long in the App Store keyword editor and listing audit without a length warning.",
+      },
     ],
   },
   {

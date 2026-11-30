@@ -23,6 +23,8 @@ const UNDER_UTILIZED_RATIO = 0.7;
 const GENERIC_WORDS: ReadonlySet<string> = new Set(['app', 'apps', 'free']);
 const CATEGORY_WORD_TITLES = 2;
 const SPECIAL_CHARS = /[™®]/;
+const HAN_KEYWORD = /^\p{Script=Han}+$/u;
+const HAN_KEYWORD_MIN_CHARS = 2;
 const WEAK_HOOK = /^\s*welcome to\b/i;
 const CTA_PATTERN =
   /\b(download|try|get started|sign up|start now|start today|start free|join|subscribe|install|upgrade|get the app)\b/i;
@@ -112,13 +114,23 @@ const shortKeywords = (field: string): LintIssue[] =>
   field
     .split(',')
     .map((part) => part.trim())
-    .filter((part) => part.length > 0 && countChars(part) < KEYWORD_MIN_CHARS)
-    .map((part) => ({
-      rule: 'short-keyword',
-      severity: 'warn' as const,
-      message: `"${part}" is shorter than ${KEYWORD_MIN_CHARS} characters; App Store Connect ignores it.`,
-      offendingText: part,
-    }));
+    .filter(Boolean)
+    .flatMap((part): LintIssue[] => {
+      const minimum = HAN_KEYWORD.test(part)
+        ? HAN_KEYWORD_MIN_CHARS
+        : KEYWORD_MIN_CHARS;
+      if (countChars(part) >= minimum) {
+        return [];
+      }
+      return [
+        {
+          rule: 'short-keyword',
+          severity: 'warn',
+          message: `"${part}" has fewer than the recommended ${minimum} characters.`,
+          offendingText: part,
+        },
+      ];
+    });
 
 const containsTerm = (text: string, term: string): boolean =>
   ` ${normalizeText(text)} `.includes(` ${term} `);

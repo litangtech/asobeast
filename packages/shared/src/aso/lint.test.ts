@@ -335,17 +335,24 @@ describe('lintKeywordField', () => {
     );
   });
 
-  it('flags keywords of two characters or fewer', () => {
-    expect(rules(lintKeywordField('tv,habit'))).toContain('short-keyword');
-    expect(rules(lintKeywordField('gym,habit'))).not.toContain('short-keyword');
+  it('accepts two Han characters and keeps the regular minimum for other keywords', () => {
+    const issues = lintKeywordField(
+      '记账,管理,記帳,𠮷野,帳,ai,gym,A账,メモ',
+    ).filter((issue) => issue.rule === 'short-keyword');
+
+    expect(issues.map((issue) => issue.offendingText)).toEqual([
+      '帳',
+      'ai',
+      'A账',
+      'メモ',
+    ]);
   });
 
-  it('counts a character outside the bmp once against the limit and the minimum', () => {
+  it('counts a character outside the bmp once against the field limit', () => {
     expect(rules(lintKeywordField('𠮷'.repeat(100)))).not.toContain(
       'over-limit',
     );
     expect(rules(lintKeywordField('𠮷'.repeat(101)))).toContain('over-limit');
-    expect(rules(lintKeywordField('𠮷野'))).toContain('short-keyword');
   });
 });
 
