@@ -11,6 +11,8 @@ import { homeLocalization } from '../keywords/localization-markets';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScreenshotQueue } from '../screenshots/screenshot-queue';
 import { ScreenshotRecorder } from '../screenshots/screenshot-recorder';
+import { withAscSubtitle } from '../store-connect/asc-listing-subtitles';
+import type { AscAppInfoLocalization } from '../store-connect/asc-listing-api';
 import { ProxyEgress } from '../store-providers/egress/proxy-egress.service';
 import { StoreProviderRegistry } from '../store-providers/store-provider.registry';
 import { NormalizedApp } from '../store-providers/types';
@@ -64,6 +66,7 @@ export class LocalizedListingCapture {
     app: ListedApp,
     market: string,
     fallback: ComparableListing,
+    subtitles: readonly AscAppInfoLocalization[] = [],
   ): Promise<LocalizedCapture> {
     const captured: LocalizedCapture = {
       changes: [],
@@ -77,7 +80,12 @@ export class LocalizedListingCapture {
         : await shippedLocalizations(this.prisma, app);
     for (const localization of capturedLocalizations(market, shipped)) {
       try {
-        const read = await this.captureOne(app, market, localization, fallback);
+        const read = await this.captureOne(
+          app,
+          { market, localization },
+          fallback,
+          subtitles,
+        );
         captured.changes.push(...read.changes);
         captured.listings.push(read.listing);
       } catch (error: unknown) {
@@ -92,13 +100,14 @@ export class LocalizedListingCapture {
 
   private async captureOne(
     app: ListedApp,
-    market: string,
-    localization: AppStoreLocalization,
+    { market, localization }: LocalizedListing,
     fallback: ComparableListing,
+    subtitles: readonly AscAppInfoLocalization[],
   ): Promise<LocalizationRead> {
-    const normalized = await this.egress.through(app.store, market, () =>
+    const publicListing = await this.egress.through(app.store, market, () =>
       this.registry.get(app.store).getApp(app.storeAppId, market, localization),
     );
+    const normalized = withAscSubtitle(publicListing, localization, subtitles);
     const previous = await this.prisma.appSnapshot.findFirst({
       where: { appId: app.id, ...listingIn(app.country, market, localization) },
       orderBy: NEWEST_FIRST,

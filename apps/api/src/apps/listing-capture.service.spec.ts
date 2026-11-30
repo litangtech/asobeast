@@ -13,6 +13,7 @@ import { ListingCaptureService } from './listing-capture.service';
 import type { LocalizationDetection } from './localization-detection.service';
 import type { LocalizedListingCapture } from './localized-listing-capture.service';
 import type { MarketLocalizationRecorder } from './market-localization-recorder';
+import type { AscListingSubtitles } from '../store-connect/asc-listing-subtitles';
 import type { StoreReportQueue } from '../store-connect/store-report-queue';
 
 const APP = {
@@ -95,6 +96,7 @@ const build = (overrides: {
   raw?: Record<string, unknown>;
   getApp?: jest.Mock;
   fieldSyncRow?: unknown;
+  consoleSubtitles?: jest.Mock;
 }) => {
   const updateMany = jest.fn().mockResolvedValue({ count: 1 });
   const tx = {
@@ -177,6 +179,9 @@ const build = (overrides: {
     { record: recordDefault } as unknown as MarketLocalizationRecorder,
     storeReports as unknown as StoreReportQueue,
     { ratingDropped, listingLost } as unknown as ListingAlerts,
+    {
+      forApp: overrides.consoleSubtitles ?? jest.fn().mockResolvedValue([]),
+    } as unknown as AscListingSubtitles,
   );
   return {
     service,
@@ -194,6 +199,58 @@ const build = (overrides: {
 };
 
 describe('ListingCaptureService.refresh', () => {
+  it('captures the Korean subtitle from the live App Store Connect localization when the public product page has none', async () => {
+    const subtitle = '비밀 일기, 사진 기록과 달력 회고';
+    const title = '여행자의 일기: 우표 일기장';
+    const { service, tx } = build({
+      consoleSubtitles: jest
+        .fn()
+        .mockResolvedValue([{ locale: 'ko', name: title, subtitle }]),
+      getApp: jest.fn().mockResolvedValue({
+        store: Store.APP_STORE,
+        storeAppId: APP.storeAppId,
+        title,
+        description: '한글 소개',
+        raw: {},
+        searchable: true,
+        subtitleUnavailable: true,
+      }),
+    });
+
+    await service.refresh(APP.id, 'kr');
+
+    expect(tx.appSnapshot.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ country: 'kr', subtitle }) as object,
+    });
+  });
+
+  it('retains the public subtitle when the console localization does not match the public listing', async () => {
+    const { service, tx } = build({
+      consoleSubtitles: jest
+        .fn()
+        .mockResolvedValue([
+          { locale: 'ko', name: '여행자의 일기', subtitle: '비밀 일기' },
+        ]),
+      getApp: jest.fn().mockResolvedValue({
+        store: Store.APP_STORE,
+        storeAppId: APP.storeAppId,
+        title: 'Travel Diary',
+        subtitle: 'Remember each day',
+        description: 'An app',
+        raw: {},
+        searchable: true,
+      }),
+    });
+
+    await service.refresh(APP.id, 'kr');
+
+    expect(tx.appSnapshot.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        subtitle: 'Remember each day',
+      }) as object,
+    });
+  });
+
   it('queues the screenshot read of the new snapshot', async () => {
     const { service, request } = build({});
 
@@ -470,6 +527,7 @@ describe('ListingCaptureService localized listings', () => {
       expect.objectContaining({ id: APP.id }),
       'us',
       { ...SNAPSHOT, subtitleUnavailable: false },
+      [],
     );
   });
 

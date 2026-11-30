@@ -4,6 +4,7 @@ import { ActionRunModule } from '../actions/action-run.module';
 import { KeywordsModule } from '../keywords/keywords.module';
 import { QUEUES } from '../jobs/jobs.types';
 import { AscApiFactory } from './asc-api.factory';
+import { AscListingSubtitles } from './asc-listing-subtitles';
 import { AscKeywordFieldSync } from './asc-keyword-field-sync.service';
 import { AscReportSync } from './asc-report-sync.service';
 import { ASC_TRANSPORT, undiciTransport } from './asc-transport';
@@ -54,12 +55,14 @@ import { StoreReportsWorker } from './store-reports.worker';
     StoreReportApplier,
     AscReportSync,
     AscKeywordFieldSync,
+    AscListingSubtitles,
     PlayReportSync,
     StoreReportSyncService,
     StoreReportsWorker,
     StoreFunnelService,
   ],
   exports: [
+    AscListingSubtitles,
     StoreConnectionService,
     StoreReportQueue,
     StoreReportSyncService,

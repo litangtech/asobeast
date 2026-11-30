@@ -74,16 +74,22 @@ export class AscRequester {
     private readonly pause: (ms: number) => Promise<unknown> = sleep,
   ) {}
 
-  async page<T>(path: string): Promise<Resource<T>[]> {
+  async page<T>(path: string, signal?: AbortSignal): Promise<Resource<T>[]> {
     const items: Resource<T>[] = [];
-    for await (const page of this.pages<T>(path)) items.push(...page);
+    for await (const page of this.pages<T>(path, signal)) items.push(...page);
     return items;
   }
 
-  async *pages<T>(path: string): AsyncGenerator<Resource<T>[]> {
+  async *pages<T>(
+    path: string,
+    signal?: AbortSignal,
+  ): AsyncGenerator<Resource<T>[]> {
     let next: string | null = path;
     while (next) {
-      const response = await this.send({ method: 'GET', path: next });
+      const response = await this.send(
+        { method: 'GET', path: next, ...(signal && { signal }) },
+        signal === undefined,
+      );
       const page = readablePage<T>(response.body);
       yield page.data;
       next = nextPath(page.links?.next);

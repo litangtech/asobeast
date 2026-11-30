@@ -6,12 +6,22 @@ export interface AscAppVersionLocalization {
   keywords: string;
 }
 
+export interface AscAppInfoLocalization {
+  locale: string;
+  name: string;
+  subtitle: string | null;
+}
+
 export interface AscLiveVersion {
   id: string;
   version: string | null;
 }
 
 const READY_FOR_SALE = 'READY_FOR_SALE';
+const LIVE_APP_INFO_STATES = new Set([
+  READY_FOR_SALE,
+  'READY_FOR_DISTRIBUTION',
+]);
 
 const releasedOn = ({
   attributes,
@@ -60,5 +70,36 @@ export class AscListingApi {
           ]
         : [],
     );
+  }
+
+  async liveAppInfoLocalizations(
+    appId: string,
+    signal: AbortSignal,
+  ): Promise<AscAppInfoLocalization[]> {
+    const infos = await this.requester.page<{ appStoreState?: string }>(
+      `/v1/apps/${encodeURIComponent(appId)}/appInfos?fields[appInfos]=appStoreState&limit=${ASC_PAGE_SIZE}`,
+      signal,
+    );
+    const live = infos.filter(({ attributes }) =>
+      LIVE_APP_INFO_STATES.has(attributes?.appStoreState ?? ''),
+    );
+    if (live.length !== 1) return [];
+    const resources = await this.requester.page<
+      Partial<AscAppInfoLocalization>
+    >(
+      `/v1/appInfos/${encodeURIComponent(live[0].id)}/appInfoLocalizations?fields[appInfoLocalizations]=locale,name,subtitle&limit=${ASC_PAGE_SIZE}`,
+      signal,
+    );
+    return resources.flatMap(({ attributes }) => {
+      const { locale, name, subtitle } = attributes ?? {};
+      return typeof locale === 'string' &&
+        typeof name === 'string' &&
+        (subtitle === null ||
+          (typeof subtitle === 'string' &&
+            !/\p{Surrogate}/u.test(subtitle) &&
+            !subtitle.includes('\u0000')))
+        ? [{ locale, name, subtitle }]
+        : [];
+    });
   }
 }

@@ -14,6 +14,7 @@ export interface AscRequest {
   body?: unknown;
   absoluteUrl?: string;
   maxBytes?: number;
+  signal?: AbortSignal;
 }
 
 export interface AscResponse {
@@ -48,8 +49,19 @@ export function createAscTransport({
   timeoutMs,
   downloadTimeoutMs,
 }: AscTransportOptions): AscTransport {
-  return async ({ method, path, token, body, absoluteUrl, maxBytes }) => {
+  return async ({
+    method,
+    path,
+    token,
+    body,
+    absoluteUrl,
+    maxBytes,
+    signal,
+  }) => {
     const download = absoluteUrl !== undefined;
+    const timeout = AbortSignal.timeout(
+      download ? downloadTimeoutMs : timeoutMs,
+    );
     try {
       const response = await fetch(absoluteUrl ?? `${origin}${path}`, {
         method,
@@ -61,7 +73,7 @@ export function createAscTransport({
           ...(body === undefined ? {} : { 'content-type': 'application/json' }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(download ? downloadTimeoutMs : timeoutMs),
+        signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
         redirect: 'error',
       });
       const retryAfter = response.headers.get('retry-after');

@@ -124,3 +124,65 @@ describe('AscListingApi.versionLocalizations', () => {
     ]);
   });
 });
+
+describe('AscListingApi.liveAppInfoLocalizations', () => {
+  it('reads the released app info rather than the editable draft', async () => {
+    const signal = new AbortController().signal;
+    const korean = {
+      locale: 'ko',
+      name: '여행자의 일기: 우표 일기장',
+      subtitle: '비밀 일기, 사진 기록과 달력 회고',
+    };
+    const { api, requests } = recorded(
+      ok({
+        data: [
+          {
+            id: 'draft',
+            attributes: { appStoreState: 'PREPARE_FOR_SUBMISSION' },
+          },
+          { id: 'live', attributes: { appStoreState: 'READY_FOR_SALE' } },
+        ],
+      }),
+      ok({
+        data: [
+          { id: 'ko', attributes: korean },
+          {
+            id: 'ja',
+            attributes: { locale: 'ja', name: '日記', subtitle: null },
+          },
+          { id: 'en', attributes: { locale: 'en-US', name: 'Diary' } },
+        ],
+      }),
+    );
+
+    await expect(
+      api.liveAppInfoLocalizations('6450130881', signal),
+    ).resolves.toEqual([
+      korean,
+      { locale: 'ja', name: '日記', subtitle: null },
+    ]);
+    expect(requests.map(({ path }) => path.split('?')[0])).toEqual([
+      '/v1/apps/6450130881/appInfos',
+      '/v1/appInfos/live/appInfoLocalizations',
+    ]);
+    expect(requests.every((request) => request.signal === signal)).toBe(true);
+  });
+
+  it('does not read a draft if there is no released app info', async () => {
+    const { api, requests } = recorded(
+      ok({
+        data: [
+          {
+            id: 'draft',
+            attributes: { appStoreState: 'PREPARE_FOR_SUBMISSION' },
+          },
+        ],
+      }),
+    );
+
+    await expect(
+      api.liveAppInfoLocalizations('6450130881', new AbortController().signal),
+    ).resolves.toEqual([]);
+    expect(requests).toHaveLength(1);
+  });
+});

@@ -17,6 +17,11 @@ import { StoreAppNotFoundError } from '../store-providers/errors';
 import { StoreProviderRegistry } from '../store-providers/store-provider.registry';
 import { currencyOf } from '../store-providers/raw-facts';
 import { NormalizedApp } from '../store-providers/types';
+import {
+  AscListingSubtitles,
+  withAscSubtitle,
+} from '../store-connect/asc-listing-subtitles';
+import { homeLocalization } from '../keywords/localization-markets';
 import { StoreReportQueue } from '../store-connect/store-report-queue';
 import { snapshotIcon, toSnapshotData } from './apps.mapper';
 import { toChangeSnapshot } from './change-snapshot';
@@ -46,6 +51,7 @@ export class ListingCaptureService {
     private readonly recorder: MarketLocalizationRecorder,
     private readonly storeReports: StoreReportQueue,
     private readonly listingAlerts: ListingAlerts,
+    private readonly consoleSubtitles: AscListingSubtitles,
   ) {}
 
   async refresh(
@@ -116,7 +122,15 @@ export class ListingCaptureService {
     market: string,
   ): Promise<SnapshotDiffResult> {
     const home = market === app.country;
-    const normalized = await this.readListing(app, market);
+    const [publicListing, subtitles] = await Promise.all([
+      this.readListing(app, market),
+      this.consoleSubtitles.forApp(app),
+    ]);
+    const normalized = withAscSubtitle(
+      publicListing,
+      homeLocalization(market),
+      subtitles,
+    );
     const previous = await this.prisma.appSnapshot.findFirst({
       where: { appId: app.id, ...listingIn(app.country, market) },
       orderBy: NEWEST_FIRST,
@@ -171,7 +185,12 @@ export class ListingCaptureService {
       ...snapshot,
       subtitleUnavailable: normalized.subtitleUnavailable,
     };
-    const localized = await this.localizations.capture(app, market, listing);
+    const localized = await this.localizations.capture(
+      app,
+      market,
+      listing,
+      subtitles,
+    );
     await this.recorder.record(app, market, listing, localized);
     if (
       !home &&
