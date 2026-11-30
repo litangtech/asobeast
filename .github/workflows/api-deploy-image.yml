@@ -2,7 +2,7 @@ name: Build API deployment image
 on:
   push:
     branches:
-      - "codex/web-deploy-*"
+      - litangtech
     paths:
       - "apps/api/**"
       - "packages/**"

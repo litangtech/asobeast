@@ -2,7 +2,7 @@ name: Build web deployment image
 on:
   push:
     branches:
-      - "codex/web-deploy-*"
+      - litangtech
 permissions:
   contents: read
 jobs:
