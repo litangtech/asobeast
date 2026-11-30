@@ -10,6 +10,8 @@ export * from './markets';
 export * from './setup';
 export * from './workspace-checklist';
 export * from './rankings';
+export * from './rating-growth';
+
 export * from './category-ranks';
 export * from './charts';
 export * from './annotations';

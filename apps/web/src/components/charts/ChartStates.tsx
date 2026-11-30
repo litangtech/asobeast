@@ -27,16 +27,19 @@ export function ChartNotice({
   title,
   body,
   action,
+  framed = true,
 }: {
   height: string;
   title: string;
   body?: string;
   action?: ReactNode;
+  framed?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-6 text-center",
+        "flex flex-col items-center justify-center gap-1 px-6 text-center",
+        framed && "rounded-lg border border-dashed",
         height,
       )}
     >

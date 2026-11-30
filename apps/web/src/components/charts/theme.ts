@@ -92,3 +92,24 @@ export const THRESHOLD_LINE_PROPS = {
   stroke: "var(--muted-foreground)",
   strokeDasharray: "4 3",
 } as const;
+
+export const RATING_GROWTH_CHART_HEIGHT = "h-[200px] md:h-[268px]";
+
+export const SIGNED_COUNT_AXIS = {
+  ...VALUE_AXIS_PROPS,
+  allowDecimals: false,
+} as const;
+
+export const ZERO_LINE_PROPS = { stroke: "var(--border)" } as const;
+
+export const GROWTH_EVENT_MARKER_PROPS = {
+  stroke: "var(--muted-foreground)",
+  strokeDasharray: "3 3",
+} as const;
+
+export const OWNED_SERIES_COLOR = "var(--chart-owned)";
+
+export function ownedSeriesColor(index: number): string {
+  if (index === 0) return OWNED_SERIES_COLOR;
+  return seriesColor(index === 1 ? 0 : index);
+}

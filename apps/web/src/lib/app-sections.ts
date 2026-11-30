@@ -1,3 +1,5 @@
+import type { Store } from "@asobeast/shared";
+
 export const APP_SECTIONS = [
   { segment: "", label: "Overview" },
   { segment: "actions", label: "Actions" },
@@ -6,6 +8,7 @@ export const APP_SECTIONS = [
   { segment: "competitors", label: "Competitors" },
   { segment: "changes", label: "Changes" },
   { segment: "reviews", label: "Reviews" },
+  { segment: "rating-growth", label: "Rating growth" },
   { segment: "audit", label: "Audit" },
   { segment: "metadata", label: "Metadata" },
 ] as const;
@@ -39,4 +42,23 @@ export function isSectionActive(
 export function equivalentSection(segment: string): AppSectionSegment {
   const known = APP_SECTIONS.find((section) => section.segment === segment);
   return known ? known.segment : "";
+}
+
+export function appSectionsFor(
+  app: { store: Store; isCompetitor?: boolean } | undefined,
+) {
+  return APP_SECTIONS.filter(
+    ({ segment }) =>
+      segment !== "rating-growth" ||
+      (app?.store === "APP_STORE" && !app.isCompetitor),
+  );
+}
+
+export function sectionForStore(
+  segment: string,
+  store: Store | undefined,
+): AppSectionSegment {
+  return segment === "rating-growth" && store !== "APP_STORE"
+    ? ""
+    : equivalentSection(segment);
 }

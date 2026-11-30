@@ -9,6 +9,7 @@ import { KEYWORDS_2 } from "./ui-copy/keywords-2.zh-cn";
 import { LISTING } from "./ui-copy/listing.zh-cn";
 import { MONITORING_1 } from "./ui-copy/monitoring-1.zh-cn";
 import { MONITORING_2 } from "./ui-copy/monitoring-2.zh-cn";
+import { RATING_GROWTH } from "./ui-copy/rating-growth.zh-cn";
 import { WORKSPACE_1 } from "./ui-copy/workspace-1.zh-cn";
 import { WORKSPACE_2 } from "./ui-copy/workspace-2.zh-cn";
 
@@ -26,6 +27,7 @@ export const SIMPLIFIED_CHINESE: Readonly<Record<string, string>> = {
   ...WORKSPACE_2,
   ...CHARTS,
   ...DETAIL_COPY,
+  ...RATING_GROWTH,
 
   "Add a high-opportunity keyword to your metadata":
     "将高机会关键词添加到元数据",

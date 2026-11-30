@@ -51,6 +51,8 @@ const placementColumns = ({ state, remoteId }: Placement) => ({
   remoteId,
   reportId: null,
   lastProcessingDate: null,
+  downloadReportId: null,
+  downloadLastProcessingDate: null,
   detailedReportId: null,
   detailedLastProcessingDate: null,
 });

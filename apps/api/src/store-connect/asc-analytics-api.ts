@@ -13,6 +13,7 @@ export const DISCOVERY_REPORT_CATEGORY = 'APP_STORE_ENGAGEMENT';
 const DETAILED_MARKER = 'Detailed';
 
 export type DiscoveryVariant = 'standard' | 'detailed';
+export type ReportVariant = DiscoveryVariant | 'downloads';
 export type AscAccessType = 'ONGOING' | 'ONE_TIME_SNAPSHOT';
 export type AscGranularity = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 
@@ -126,6 +127,28 @@ export class AscAnalyticsApi {
           id: report.id,
           name: report.attributes?.name ?? '',
           category: report.attributes?.category ?? DISCOVERY_REPORT_CATEGORY,
+        }
+      : null;
+  }
+
+  async downloadsReport(requestId: string): Promise<AscReport | null> {
+    const category = 'COMMERCE';
+    const reports = await this.requester.page<{
+      name?: string;
+      category?: string;
+    }>(
+      `/v1/analyticsReportRequests/${encodeURIComponent(requestId)}/reports?filter[category]=${category}&limit=${ASC_PAGE_SIZE}`,
+    );
+    const report = reports.find(({ attributes }) =>
+      /^app store downloads?(?:\s+standard)?$/i.test(
+        attributes?.name?.trim() ?? '',
+      ),
+    );
+    return report
+      ? {
+          id: report.id,
+          name: report.attributes?.name ?? '',
+          category: report.attributes?.category ?? category,
         }
       : null;
   }

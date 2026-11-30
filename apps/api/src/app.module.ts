@@ -36,6 +36,7 @@ import { KeywordDiscoveryModule } from './keyword-discovery/keyword-discovery.mo
 import { MetricsModule } from './metrics/metrics.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { FailFastRedisModule } from './redis/fail-fast-redis.module';
+import { RatingGrowthModule } from './rating-growth/rating-growth.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { SecretBoxModule } from './store-connect/secret-box.module';
 import { StoreConnectModule } from './store-connect/store-connect.module';
@@ -71,6 +72,7 @@ import { envConfigModule } from './config/env-config.module';
     ChartsModule,
     AlertsModule,
     ReviewsModule,
+    RatingGrowthModule,
     BillingModule,
     AccountModule,
     SupportModule,

@@ -10,7 +10,11 @@ import {
 } from "@tanstack/react-query";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
-import type { Store, StoreSearchResult } from "@asobeast/shared";
+import type {
+  CompetitorItem,
+  Store,
+  StoreSearchResult,
+} from "@asobeast/shared";
 import { StoreSearchField } from "@/components/apps/StoreSearchField";
 import { useStoreSearch } from "@/components/apps/useStoreSearch";
 import { Button } from "@/components/ui/button";
@@ -25,20 +29,30 @@ const STORE_URL_EXAMPLES: Record<Store, string> = {
     "Focus Timer or https://play.google.com/store/apps/details?id=com.example.app",
 };
 
-export function AddCompetitorForm({ id }: { id: string }) {
+export function AddCompetitorForm({
+  id,
+  country,
+  onAdded,
+}: {
+  id: string;
+  country?: string;
+  onAdded?: (competitor: CompetitorItem) => void;
+}) {
   const { text: uiLabel } = useUiLanguage();
   const queryClient = useQueryClient();
   const { data: detail } = useSuspenseQuery(appDetailOptions(id));
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const search = useStoreSearch(detail.store, detail.country, url);
+  const market = country ?? detail.country;
+  const search = useStoreSearch(detail.store, market, url);
 
   const mutation = useMutation({
     mutationFn: (value: string) => addCompetitor(id, value),
     onSuccess: (competitor) => {
       invalidateCompetitorMutation(queryClient, id);
       setUrl("");
+      onAdded?.(competitor);
       toast.success(uiLabel("Added {0}", [competitor.name ?? "competitor"]));
     },
     onError: (err) => {
@@ -98,7 +112,7 @@ export function AddCompetitorForm({ id }: { id: string }) {
         )}
         placeholder={STORE_URL_EXAMPLES[detail.store]}
         store={detail.store}
-        country={detail.country}
+        country={market}
         value={url}
         onChange={changeUrl}
         onPick={pick}

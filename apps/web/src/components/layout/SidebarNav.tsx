@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
+  ChartNoAxesCombined,
   ClipboardCheck,
   FileText,
   Gauge,
@@ -39,14 +40,14 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
-  APP_SECTIONS,
+  appSectionsFor,
   type AppSectionSegment,
   appRouteFrom,
   isSectionActive,
   sectionHref,
 } from "@/lib/app-sections";
 import { adminSectionFrom } from "@/lib/admin-sections";
-import { actionSummaryOptions } from "@/lib/queries";
+import { actionSummaryOptions, appDetailOptions } from "@/lib/queries";
 
 const SECTION_ICONS: Record<AppSectionSegment, LucideIcon> = {
   "": Gauge,
@@ -56,6 +57,7 @@ const SECTION_ICONS: Record<AppSectionSegment, LucideIcon> = {
   competitors: Swords,
   changes: History,
   reviews: Star,
+  "rating-growth": ChartNoAxesCombined,
   audit: ClipboardCheck,
   metadata: FileText,
 };
@@ -133,6 +135,10 @@ export function SidebarNav() {
   const { setOpenMobile, isMobile } = useSidebar();
   const { isOperator } = useAuth();
   const app = appRouteFrom(pathname);
+  const { data: detail } = useQuery({
+    ...appDetailOptions(app?.id ?? ""),
+    enabled: Boolean(app),
+  });
 
   const close = () => {
     if (isMobile) setOpenMobile(false);
@@ -179,7 +185,7 @@ export function SidebarNav() {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {APP_SECTIONS.map(({ segment, label }) => {
+                {appSectionsFor(detail).map(({ segment, label }) => {
                   const Icon = SECTION_ICONS[segment];
                   const active = isSectionActive(pathname, app.id, segment);
                   return (

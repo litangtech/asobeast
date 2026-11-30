@@ -29,11 +29,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import {
-  appRouteFrom,
-  equivalentSection,
-  sectionHref,
-} from "@/lib/app-sections";
+import { appRouteFrom, sectionForStore, sectionHref } from "@/lib/app-sections";
 import { storeLabel } from "@/lib/format";
 import { appsOptions } from "@/lib/queries";
 import { switcherSubtitle } from "./app-switcher-label";
@@ -111,7 +107,15 @@ export function AppSwitcher() {
   function select(appId: string) {
     setOpen(false);
     if (isMobile) setOpenMobile(false);
-    router.push(sectionHref(appId, equivalentSection(route?.segment ?? "")));
+    router.push(
+      sectionHref(
+        appId,
+        sectionForStore(
+          route?.segment ?? "",
+          apps?.find((item) => item.id === appId)?.store,
+        ),
+      ),
+    );
   }
 
   if (!isPending && apps?.length === 0) return <ImportEntry />;

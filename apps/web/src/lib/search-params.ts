@@ -19,6 +19,8 @@ import {
   OVERALL_GENRE,
   PAID_PLAN_NAMES,
   REVIEW_REPLY_STATES,
+  RATING_GROWTH_EVENT_TYPES,
+  RATING_GROWTH_METRICS,
   REVIEW_SORTS,
   STORES,
   isUtcCalendarDate,
@@ -29,6 +31,7 @@ import {
   createParser,
   parseAsArrayOf,
   parseAsBoolean,
+  parseAsInteger,
   parseAsString,
   parseAsStringLiteral,
   type SingleParser,
@@ -595,3 +598,45 @@ export type VisibilityView = (typeof VISIBILITY_VIEWS)[number];
 
 export const visibilityViewParser =
   parseAsStringLiteral(VISIBILITY_VIEWS).withDefault("visibility");
+
+const growthDateParser = createParser({
+  parse: (date) =>
+    isUtcCalendarDate(date) && date >= "2008-07-10" ? date : null,
+  serialize: (date: string) => date,
+});
+
+export const ratingGrowthParsers = {
+  country: countryParser,
+  range: parseAsStringLiteral([
+    "7d",
+    "30d",
+    "90d",
+    "custom",
+  ] as const).withDefault("30d"),
+  from: growthDateParser,
+  to: growthDateParser,
+  metric: parseAsStringLiteral(RATING_GROWTH_METRICS).withDefault("dpr"),
+  growthWindow: parseAsStringLiteral(["7", "30", "90"] as const).withDefault(
+    "30",
+  ),
+  granularity: parseAsStringLiteral(["day", "week"] as const).withDefault(
+    "day",
+  ),
+  growthRivals: parseAsString,
+  growthKeywords: keywordIdsParser,
+  growthCorrelationKeyword: parseAsString,
+  growthLag: parseAsStringLiteral(["0", "7", "14"] as const).withDefault("0"),
+  eventType: parseAsStringLiteral(RATING_GROWTH_EVENT_TYPES),
+  growthEvents: parseAsBoolean.withDefault(true),
+  growthSearch: parseAsString,
+  growthPage: parseAsInteger.withDefault(1),
+  growthSort: parseAsStringLiteral([
+    "netRatings",
+    "ratingCount",
+    "downloads",
+    "dpr",
+    "averageRating",
+    "gap",
+  ] as const).withDefault("netRatings"),
+  growthDir: parseAsStringLiteral(["asc", "desc"] as const).withDefault("desc"),
+};

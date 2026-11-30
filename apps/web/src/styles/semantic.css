@@ -52,6 +52,7 @@
   --grade-poor-subtle: color-mix(in srgb, var(--red-600) 14%, var(--card));
 
   --chart-1: var(--series-1-600);
+  --chart-owned: var(--series-2-600);
   --chart-2: var(--series-2-600);
   --chart-3: var(--series-3-600);
   --chart-4: var(--series-4-600);
@@ -135,6 +136,7 @@
     --grade-poor-subtle: color-mix(in srgb, var(--red-400) 18%, var(--card));
 
     --chart-1: var(--series-1-400);
+    --chart-owned: var(--brand-500);
     --chart-2: var(--series-2-400);
     --chart-3: var(--series-3-400);
     --chart-4: var(--series-4-400);

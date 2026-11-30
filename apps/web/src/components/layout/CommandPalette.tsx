@@ -37,9 +37,9 @@ import {
 } from "@/components/ui/tooltip";
 import { storeLabel } from "@/lib/format";
 import {
-  APP_SECTIONS,
+  appSectionsFor,
   appRouteFrom,
-  equivalentSection,
+  sectionForStore,
   sectionHref,
 } from "@/lib/app-sections";
 import { appsOptions } from "@/lib/queries";
@@ -140,7 +140,7 @@ export function CommandPalette() {
                       go(
                         sectionHref(
                           item.id,
-                          equivalentSection(route?.segment ?? ""),
+                          sectionForStore(route?.segment ?? "", item.store),
                         ),
                       )
                     }
@@ -159,15 +159,17 @@ export function CommandPalette() {
 
             {appId ? (
               <CommandGroup heading={uiLabel("Sections")}>
-                {APP_SECTIONS.map((section) => (
-                  <CommandItem
-                    key={section.segment || "overview"}
-                    value={`section ${section.label}`}
-                    onSelect={() => go(sectionHref(appId, section.segment))}
-                  >
-                    {section.label}
-                  </CommandItem>
-                ))}
+                {appSectionsFor(apps?.find((item) => item.id === appId)).map(
+                  (section) => (
+                    <CommandItem
+                      key={section.segment || "overview"}
+                      value={`section ${section.label}`}
+                      onSelect={() => go(sectionHref(appId, section.segment))}
+                    >
+                      {section.label}
+                    </CommandItem>
+                  ),
+                )}
               </CommandGroup>
             ) : null}
 

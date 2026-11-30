@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { Store } from '@asobeast/shared';
 import { CategoryBucket } from '../category-ranks/category-ranks.service';
 import { withHomeLocalization } from '../apps/shipped-localizations';
+import {
+  growthListings,
+  mergeMarketListings,
+} from '../rating-growth/growth-listing-targets';
 import { PrismaService } from '../prisma/prisma.service';
 import { MarketRow, trackedMarkets } from './tracked-markets';
 
@@ -78,7 +82,10 @@ export class DailyTargetsCollector {
       reviewApps: apps
         .filter((app) => !app.isCompetitor)
         .map(({ id, store, country }) => ({ id, store, country })),
-      marketListings: marketListingTargets(apps, markets),
+      marketListings: mergeMarketListings(
+        marketListingTargets(apps, markets),
+        await growthListings(this.prisma),
+      ),
     };
   }
 

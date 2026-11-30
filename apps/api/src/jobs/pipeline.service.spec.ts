@@ -102,6 +102,8 @@ describe('PipelineService', () => {
     buckets: jest.fn().mockResolvedValue(buckets),
   });
   const emptyPrisma = () => ({
+    ratingGrowthMarket: { findMany: jest.fn().mockResolvedValue([]) },
+    ratingGrowthCompetitor: { findMany: jest.fn().mockResolvedValue([]) },
     app: { findMany: jest.fn().mockResolvedValue([]) },
     $queryRaw: jest.fn().mockResolvedValue([]),
     trackedKeyword: { findMany: jest.fn().mockResolvedValue([]) },
@@ -146,13 +148,16 @@ describe('PipelineService', () => {
       appStoreQueue as unknown as Queue,
       gplayQueue as unknown as Queue,
       flowProducer as unknown as FlowProducer,
-      prisma as PrismaService,
+      { ...emptyPrisma(), ...(prisma as object) } as PrismaService,
       categoryRanks as unknown as CategoryRanksService,
       new DailyCategoryBuckets(
         categoryRanks as unknown as CategoryRanksService,
         chartFollows as unknown as ChartFollowsService,
       ),
-      new DailyTargetsCollector(prisma as PrismaService),
+      new DailyTargetsCollector({
+        ...emptyPrisma(),
+        ...(prisma as object),
+      } as PrismaService),
       workspace,
       workspaces,
       trackedKeywords as unknown as TrackedKeywordAccess,

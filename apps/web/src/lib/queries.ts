@@ -1,4 +1,13 @@
 import type {
+  RatingGrowthLag,
+  RatingGrowthRange,
+  RatingGrowthQuery,
+} from "@asobeast/shared";
+import {
+  getRatingGrowth,
+  getRatingGrowthCorrelation,
+} from "./api/rating-growth";
+import type {
   AlertChannel,
   AlertFeedEvent,
   ChartFollowItem,
@@ -1115,6 +1124,39 @@ export const appRunStatusOptions = (id: string) =>
     queryFn: () => getAppRunStatus(id),
     refetchInterval: (query) => runProgressInterval(query.state.data),
   });
+
+export const ratingGrowthKey = (id: string) =>
+  [...appKeys.detail(id), "rating-growth"] as const;
+
+export const ratingGrowthOptions = (id: string, params: RatingGrowthQuery) =>
+  queryOptions({
+    queryKey: [...ratingGrowthKey(id), params],
+    queryFn: () => getRatingGrowth(id, params),
+  });
+
+export const ratingGrowthCorrelationOptions = (
+  id: string,
+  range: RatingGrowthRange,
+  country: string,
+  keywordId: string,
+  lag: RatingGrowthLag,
+) =>
+  queryOptions({
+    queryKey: [
+      ...ratingGrowthKey(id),
+      "correlation",
+      range,
+      country,
+      keywordId,
+      lag,
+    ],
+    queryFn: () =>
+      getRatingGrowthCorrelation(id, range, country, keywordId, lag),
+  });
+
+export function invalidateRatingGrowth(client: QueryClient, id: string): void {
+  void client.invalidateQueries({ queryKey: ratingGrowthKey(id) });
+}
 
 export function invalidateKeywords(client: QueryClient, id: string): void {
   void client.invalidateQueries({ queryKey: appKeys.keywordsRoot(id) });

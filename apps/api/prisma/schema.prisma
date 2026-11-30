@@ -40,8 +40,8 @@ enum KeywordSource {
 }
 
 model Workspace {
-  id                     String                  @id @default(cuid())
-  name                   String                  @default("Default")
+  id                     String                   @id @default(cuid())
+  name                   String                   @default("Default")
   apps                   App[]
   appGroups              AppGroup[]
   webhooks               Webhook[]
@@ -62,11 +62,15 @@ model Workspace {
   storeConnections       StoreConnection[]
   storeReportRequests    StoreReportRequest[]
   storeReportInstances   StoreReportInstance[]
+  storeDownloadDays      StoreDownloadDay[]
+  ratingGrowthMarkets    RatingGrowthMarket[]
+  ratingGrowthEvents     RatingGrowthEvent[]
+  ratingGrowthRivals     RatingGrowthCompetitor[]
   storeFunnelDays        StoreFunnelDay[]
   storeFunnelPageDays    StoreFunnelPageDay[]
   storeFunnelSearchTerms StoreFunnelSearchTerm[]
   rankings               KeywordRanking[]
-  plan                   String                  @default("free")
+  plan                   String                   @default("free")
   trialStartedAt         DateTime?
   trialDeclinedAt        DateTime?
   trialEndsAt            DateTime?
@@ -74,15 +78,15 @@ model Workspace {
   dunningNotifiedAt      DateTime?
   downgradeWarnedAt      DateTime?
   planExpiresAt          DateTime?
-  billingCustomerId      String?                 @unique
+  billingCustomerId      String?                  @unique
   checkoutSessionId      String?
   checkoutClaimedAt      DateTime?
   defaultAlertsAt        DateTime?
   checkoutClaimToken     String?
-  subscriptionId         String?                 @unique
+  subscriptionId         String?                  @unique
   subscriptionStatus     String?
   subscriptionEventAt    DateTime?
-  cancelAtPeriodEnd      Boolean                 @default(false)
+  cancelAtPeriodEnd      Boolean                  @default(false)
   trialClaimedAt         DateTime?
   firstPaidAt            DateTime?
   billingInterval        String?
@@ -98,7 +102,7 @@ model Workspace {
   erasureClaimedAt       DateTime?
   checklistGoal          String?
   checklistDismissedAt   DateTime?
-  createdAt              DateTime                @default(now())
+  createdAt              DateTime                 @default(now())
 
   @@index([deletionDueAt])
 }
@@ -203,22 +207,22 @@ model AppGroup {
 }
 
 model App {
-  id                     String                  @id @default(cuid())
+  id                     String                   @id @default(cuid())
   workspaceId            String
-  workspace              Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace              Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   store                  Store
   storeAppId             String
-  country                String                  @default("us")
+  country                String                   @default("us")
   name                   String?
   iconUrl                String?
   delistedAt             DateTime?
-  unlistedMarkets        String[]                @default([])
-  isCompetitor           Boolean                 @default(false)
+  unlistedMarkets        String[]                 @default([])
+  isCompetitor           Boolean                  @default(false)
   primaryAppId           String?
-  primaryApp             App?                    @relation("AppCompetitors", fields: [primaryAppId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
-  competitors            App[]                   @relation("AppCompetitors")
+  primaryApp             App?                     @relation("AppCompetitors", fields: [primaryAppId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  competitors            App[]                    @relation("AppCompetitors")
   groupId                String?
-  group                  AppGroup?               @relation(fields: [groupId, workspaceId], references: [id, workspaceId], onDelete: NoAction)
+  group                  AppGroup?                @relation(fields: [groupId, workspaceId], references: [id, workspaceId], onDelete: NoAction)
   snapshots              AppSnapshot[]
   tracked                TrackedKeyword[]
   keywordFields          KeywordField[]
@@ -230,7 +234,7 @@ model App {
   reviews                Review[]
   reviewReplies          ReviewReply[]
   replyGuidelines        String?
-  autoTrackRanked        Boolean                 @default(false)
+  autoTrackRanked        Boolean                  @default(false)
   suggestProbes          SuggestProbe[]
   auditInsight           AuditInsight?
   appSetup               AppSetup?
@@ -238,12 +242,17 @@ model App {
   actions                ActionItem[]
   actionEvents           ActionEvent[]
   storeReportRequests    StoreReportRequest[]
+  storeDownloadDays      StoreDownloadDay[]
+  ratingGrowthMarkets    RatingGrowthMarket[]
+  ratingGrowthEvents     RatingGrowthEvent[]
+  ratingGrowthRivals     RatingGrowthCompetitor[] @relation("GrowthPrimary")
+  ratingGrowthOf         RatingGrowthCompetitor[] @relation("GrowthRival")
   storeFunnelDays        StoreFunnelDay[]
   storeFunnelPageDays    StoreFunnelPageDay[]
   storeFunnelSearchTerms StoreFunnelSearchTerm[]
   keywordFieldSync       KeywordFieldSync?
   keywordDiscoveries     KeywordDiscovery[]
-  createdAt              DateTime                @default(now())
+  createdAt              DateTime                 @default(now())
 
   @@unique([id, workspaceId])
   @@unique([workspaceId, store, storeAppId, country])
@@ -928,6 +937,8 @@ model StoreReportRequest {
   remoteId                   String?
   reportId                   String?
   lastProcessingDate         DateTime?             @db.Date
+  downloadReportId           String?
+  downloadLastProcessingDate DateTime?             @db.Date
   detailedReportId           String?
   detailedLastProcessingDate DateTime?             @db.Date
   createdAt                  DateTime              @default(now())
@@ -1032,4 +1043,70 @@ model SupportAccess {
 
   @@index([workspaceId, createdAt])
   @@index([createdAt])
+}
+
+model StoreDownloadDay {
+  appId          String
+  workspaceId    String
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  app            App       @relation(fields: [appId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  date           DateTime  @db.Date
+  processingDate DateTime  @db.Date
+  countries      Json
+
+  @@id([appId, date])
+  @@index([workspaceId])
+}
+
+model RatingGrowthMarket {
+  appId       String
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  app         App       @relation(fields: [appId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  country     String
+  createdAt   DateTime  @default(now())
+
+  @@id([appId, country])
+  @@index([workspaceId])
+}
+
+model RatingGrowthCompetitor {
+  appId        String
+  competitorId String
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  app          App       @relation("GrowthPrimary", fields: [appId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  competitor   App       @relation("GrowthRival", fields: [competitorId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  country      String
+  active       Boolean   @default(true)
+  trackedSince DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@id([appId, country, competitorId])
+  @@index([competitorId, workspaceId])
+  @@index([workspaceId])
+}
+
+model RatingGrowthEvent {
+  id          String    @id @default(cuid())
+  appId       String
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  app         App       @relation(fields: [appId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  country     String?
+  title       String
+  type        String
+  start       DateTime  @db.Date
+  end         DateTime? @db.Date
+  version     String?
+  notes       String?
+  createdBy   String
+  updatedBy   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([appId, start])
+  @@index([workspaceId])
 }

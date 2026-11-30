@@ -109,7 +109,7 @@ export class DiscoveryLineError extends Error {
   }
 }
 
-async function* linesOf(gzip: Buffer): AsyncGenerator<string> {
+export async function* reportLines(gzip: Buffer): AsyncGenerator<string> {
   const decoder = new StringDecoder('utf8');
   let rest = '';
   for await (const chunk of Readable.from([gzip]).pipe(createGunzip())) {
@@ -159,7 +159,7 @@ async function pivot<K extends { date: string }>(
     K & FunnelCounters & { processingDate: string }
   >();
   let columns: Map<string, number> | null = null;
-  for await (const raw of linesOf(gzip)) {
+  for await (const raw of reportLines(gzip)) {
     const line = raw.replace(/\r$/, '');
     if (line.trim().length === 0) continue;
     if (!columns) {

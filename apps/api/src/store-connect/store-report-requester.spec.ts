@@ -356,6 +356,8 @@ describe('StoreReportRequester', () => {
         lastProcessingDate: null,
         detailedReportId: null,
         detailedLastProcessingDate: null,
+        downloadReportId: null,
+        downloadLastProcessingDate: null,
       },
     });
   });

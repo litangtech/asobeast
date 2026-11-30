@@ -6793,6 +6793,499 @@
         ]
       }
     },
+    "/apps/{id}/rating-growth": {
+      "get": {
+        "operationId": "RatingGrowthController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "cn",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-10-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-10-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "window",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "enum": [
+                7,
+                30,
+                90
+              ]
+            }
+          },
+          {
+            "name": "align",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "competitorIds",
+            "required": false,
+            "in": "query",
+            "description": "Up to five comma separated competitor IDs",
+            "schema": {
+              "maxItems": 5,
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read rating growth, download history and market comparisons",
+        "tags": [
+          "rating-growth"
+        ]
+      }
+    },
+    "/apps/{id}/rating-growth/correlation": {
+      "get": {
+        "operationId": "RatingGrowthController_readCorrelation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "cn",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-10-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-10-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "window",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "enum": [
+                7,
+                30,
+                90
+              ]
+            }
+          },
+          {
+            "name": "align",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "competitorIds",
+            "required": false,
+            "in": "query",
+            "description": "Up to five comma separated competitor IDs",
+            "schema": {
+              "maxItems": 5,
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "keywordId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "example": "keyword-1",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lag",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "enum": [
+                0,
+                7,
+                14
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Compare net new ratings with keyword rank movements",
+        "tags": [
+          "rating-growth"
+        ]
+      }
+    },
+    "/apps/{id}/rating-growth/competitors/{competitorId}": {
+      "post": {
+        "operationId": "RatingGrowthController_track",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "competitorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "cn",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Track a competitor from the App’s competitor library in this market",
+        "tags": [
+          "rating-growth"
+        ]
+      },
+      "patch": {
+        "operationId": "RatingGrowthController_setState",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "competitorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "cn",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrowthCompetitorStateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Pause or resume rating growth tracking for a competitor",
+        "tags": [
+          "rating-growth"
+        ]
+      },
+      "delete": {
+        "operationId": "RatingGrowthController_untrack",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "competitorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "cn",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Stop comparing rating growth with a competitor in this market",
+        "tags": [
+          "rating-growth"
+        ]
+      }
+    },
+    "/apps/{id}/rating-growth/events": {
+      "post": {
+        "operationId": "RatingGrowthController_addEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrowthEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record a rating growth event",
+        "tags": [
+          "rating-growth"
+        ]
+      }
+    },
+    "/apps/{id}/rating-growth/events/{eventId}": {
+      "patch": {
+        "operationId": "RatingGrowthController_editEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrowthEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update a rating growth event",
+        "tags": [
+          "rating-growth"
+        ]
+      },
+      "delete": {
+        "operationId": "RatingGrowthController_removeEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Archive a rating growth event",
+        "tags": [
+          "rating-growth"
+        ]
+      }
+    },
+    "/apps/{id}/rating-growth/refresh": {
+      "post": {
+        "operationId": "RatingGrowthController_refresh",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrowthMarketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue rating and download collection for an App Store market",
+        "tags": [
+          "rating-growth"
+        ]
+      }
+    },
     "/admin/support/workspaces": {
       "get": {
         "operationId": "SupportController_list",
@@ -8585,6 +9078,80 @@
         },
         "required": [
           "url"
+        ]
+      },
+      "GrowthCompetitorStateDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ]
+      },
+      "GrowthEventDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "type": {
+            "enum": [
+              "ratingPrompt",
+              "release",
+              "keywords",
+              "storeAssets",
+              "promotion",
+              "featured",
+              "ratingReset",
+              "ratingAnomaly",
+              "ratingVerified",
+              "other"
+            ],
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "example": "2026-10-01"
+          },
+          "end": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "title",
+          "type",
+          "start"
+        ]
+      },
+      "GrowthMarketDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "example": "cn"
+          }
+        },
+        "required": [
+          "country"
         ]
       },
       "SupportActionDto": {

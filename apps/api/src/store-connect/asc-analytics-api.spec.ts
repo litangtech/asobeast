@@ -340,3 +340,37 @@ describe('AscAnalyticsApi failures', () => {
     expect(error).not.toBeInstanceOf(AscRejectedKeyError);
   });
 });
+
+describe('AscAnalyticsApi.downloadsReport', () => {
+  it('looks for the standard commerce report and skips the detailed one', async () => {
+    const { api, requests } = recorded(
+      ok({
+        data: [
+          {
+            id: 'detailed',
+            type: 'analyticsReports',
+            attributes: {
+              name: 'App Store Downloads Detailed',
+              category: 'COMMERCE',
+            },
+          },
+          {
+            id: 'standard',
+            type: 'analyticsReports',
+            attributes: {
+              name: 'App Store Downloads Standard',
+              category: 'COMMERCE',
+            },
+          },
+        ],
+      }),
+    );
+    await expect(api.downloadsReport('r')).resolves.toMatchObject({
+      id: 'standard',
+      category: 'COMMERCE',
+    });
+    expect(requests[0].path).toBe(
+      '/v1/analyticsReportRequests/r/reports?filter[category]=COMMERCE&limit=200',
+    );
+  });
+});

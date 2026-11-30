@@ -1,3 +1,7 @@
+import {
+  growthListings,
+  mergeMarketListings,
+} from '../rating-growth/growth-listing-targets';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Store } from '@prisma/client';
@@ -120,7 +124,10 @@ export class AppRunStatusService {
     const members = new Map(family.map((member) => [member.id, member]));
     const expected = new Set([
       ...family.map((member) => listingKey(member.id, member.country)),
-      ...appFamilyMarketListings(app)
+      ...mergeMarketListings(
+        appFamilyMarketListings(app),
+        await growthListings(this.prisma, app.id),
+      )
         .filter((target) => listedIn(members.get(target.id), target.country))
         .map((target) => listingKey(target.id, target.country)),
     ]);

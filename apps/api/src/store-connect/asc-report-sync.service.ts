@@ -3,7 +3,7 @@ import type { StoreReportRequest } from '@prisma/client';
 import { UnrecoverableError } from 'bullmq';
 import { toDateKey } from '../analytics/analytics.support';
 import { PrismaService } from '../prisma/prisma.service';
-import type { DiscoveryVariant } from './asc-analytics-api';
+import type { ReportVariant } from './asc-analytics-api';
 import {
   AscRateLimitedError,
   AscRejectedKeyError,
@@ -12,6 +12,7 @@ import {
   isSkippableError,
 } from './asc-errors';
 import { DiscoveryHeaderError, DiscoveryLineError } from './discovery-report';
+import { DownloadReportError } from './download-report';
 import { refusalOf } from './asc-http-errors';
 import { AscKeywordFieldSync } from './asc-keyword-field-sync.service';
 import {
@@ -37,11 +38,12 @@ export const PARTIAL_SYNC =
 export const ADMIN_KEY_NEEDED =
   'This key can download reports but not request them. Connect an Admin key once; a Sales and Reports key can take over afterwards.';
 
-const isLaneFailure = (error: unknown, variant: DiscoveryVariant): boolean =>
+const isLaneFailure = (error: unknown, variant: ReportVariant): boolean =>
   (variant === 'detailed' && !(error instanceof AscRateLimitedError)) ||
   error instanceof AscSegmentSizeError ||
   error instanceof DiscoveryHeaderError ||
   error instanceof DiscoveryLineError ||
+  error instanceof DownloadReportError ||
   isSkippableError(error);
 
 const messageOf = (error: unknown): string =>
@@ -61,7 +63,11 @@ const VARIANT_COLUMNS = {
     report: 'detailedReportId',
     processed: 'detailedLastProcessingDate',
   },
-} as const satisfies Record<DiscoveryVariant, object>;
+  downloads: {
+    report: 'downloadReportId',
+    processed: 'downloadLastProcessingDate',
+  },
+} as const satisfies Record<ReportVariant, object>;
 
 type RequestRow = Pick<
   StoreReportRequest,
@@ -70,6 +76,8 @@ type RequestRow = Pick<
   | 'remoteId'
   | 'reportId'
   | 'lastProcessingDate'
+  | 'downloadReportId'
+  | 'downloadLastProcessingDate'
   | 'detailedReportId'
   | 'detailedLastProcessingDate'
 >;
@@ -215,6 +223,7 @@ export class AscReportSync {
     return [
       ...standard,
       ...(await this.detailedInstancesOf(connection, request)),
+      ...(await this.downloadInstancesOf(connection, request, summary)),
     ];
   }
 
@@ -233,10 +242,27 @@ export class AscReportSync {
     }
   }
 
+  private async downloadInstancesOf(
+    connection: OpenedConnection,
+    request: RequestRow,
+    summary: SyncSummary,
+  ): Promise<PendingInstance[]> {
+    try {
+      return await this.instancesOf(connection, request, 'downloads');
+    } catch (error) {
+      if (!isLaneFailure(error, 'downloads')) throw error;
+      summary.failed += 1;
+      this.logger.warn(
+        `the downloads report of request ${request.id} waits for the next try: ${messageOf(error)}`,
+      );
+      return [];
+    }
+  }
+
   private async instancesOf(
     connection: OpenedConnection,
     request: RequestRow,
-    variant: DiscoveryVariant,
+    variant: ReportVariant,
   ): Promise<PendingInstance[]> {
     const { report, processed } = VARIANT_COLUMNS[variant];
     const reportId =
@@ -258,12 +284,13 @@ export class AscReportSync {
   private async findReport(
     connection: OpenedConnection,
     request: RequestRow,
-    variant: DiscoveryVariant,
+    variant: ReportVariant,
   ): Promise<string | null> {
-    const found = await connection.api.discoveryReport(
-      request.remoteId ?? '',
-      variant,
-    );
+    const remoteId = request.remoteId ?? '';
+    const found =
+      variant === 'downloads'
+        ? await connection.api.downloadsReport(remoteId)
+        : await connection.api.discoveryReport(remoteId, variant);
     if (!found) return null;
     await this.prisma.storeReportRequest.update({
       where: { id: request.id },

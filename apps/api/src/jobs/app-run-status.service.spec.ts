@@ -69,6 +69,8 @@ const build = (options: Options = {}) => {
         .mockResolvedValue(options.app === undefined ? APP : options.app),
     },
     appSnapshot: { findMany: snapshots },
+    ratingGrowthMarket: { findMany: jest.fn().mockResolvedValue([]) },
+    ratingGrowthCompetitor: { findMany: jest.fn().mockResolvedValue([]) },
     categoryRank: { findMany: charts },
     $queryRaw: queryRaw,
   } as unknown as PrismaService;

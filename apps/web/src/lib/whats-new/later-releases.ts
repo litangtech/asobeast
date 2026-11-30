@@ -9,6 +9,11 @@ export const LATER_RELEASES: readonly Release[] = [
     changes: [
       {
         kind: "new",
+        title: "Rating growth",
+        text: "See how App Store ratings grow by market, compare competitors, and mark changes on the charts. With App Store Connect linked, see how many downloads correspond to each net new rating.",
+      },
+      {
+        kind: "new",
         title: "Simplified Chinese dashboard",
         text: "Settings remembers the display language for this browser. Switch between English and Simplified Chinese across the dashboard, including keywords, rankings, reviews, integrations and administration.",
       },

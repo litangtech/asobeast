@@ -111,6 +111,30 @@ describe('Workspace deletion (e2e)', () => {
         primaryAppId: owned.id,
       },
     });
+    const market = { workspaceId, appId: owned.id, country: 'us' };
+    await prisma.ratingGrowthMarket.create({ data: market });
+    await prisma.ratingGrowthCompetitor.create({
+      data: { ...market, competitorId: competitor.id },
+    });
+    await prisma.ratingGrowthEvent.create({
+      data: {
+        ...market,
+        type: 'release',
+        title: 'Published a release',
+        start: DAY,
+        createdBy: user.id,
+        updatedBy: user.id,
+      },
+    });
+    await prisma.storeDownloadDay.create({
+      data: {
+        workspaceId,
+        appId: owned.id,
+        date: DAY,
+        processingDate: DAY,
+        countries: { us: '100' },
+      },
+    });
     const snapshot = await prisma.appSnapshot.create({
       data: {
         appId: owned.id,
@@ -459,6 +483,10 @@ describe('Workspace deletion (e2e)', () => {
       storeConnection,
       storeReportRequest,
       storeReportInstance,
+      storeDownloadDay,
+      ratingGrowthMarket,
+      ratingGrowthCompetitor,
+      ratingGrowthEvent,
       storeFunnelDay,
       storeFunnelPageDay,
       storeFunnelSearchTerm,
@@ -501,6 +529,10 @@ describe('Workspace deletion (e2e)', () => {
       prisma.storeConnection.count({ where: { id: target.storeConnectionId } }),
       prisma.storeReportRequest.count({ where: { appId: target.appId } }),
       prisma.storeReportInstance.count({ where: { appId: target.appId } }),
+      prisma.storeDownloadDay.count({ where: { appId: target.appId } }),
+      prisma.ratingGrowthMarket.count({ where: { appId: target.appId } }),
+      prisma.ratingGrowthCompetitor.count({ where: { appId: target.appId } }),
+      prisma.ratingGrowthEvent.count({ where: { appId: target.appId } }),
       prisma.storeFunnelDay.count({ where: { appId: target.appId } }),
       prisma.storeFunnelPageDay.count({ where: { appId: target.appId } }),
       prisma.storeFunnelSearchTerm.count({ where: { appId: target.appId } }),
@@ -541,6 +573,10 @@ describe('Workspace deletion (e2e)', () => {
       StoreConnection: storeConnection,
       StoreReportRequest: storeReportRequest,
       StoreReportInstance: storeReportInstance,
+      StoreDownloadDay: storeDownloadDay,
+      RatingGrowthMarket: ratingGrowthMarket,
+      RatingGrowthCompetitor: ratingGrowthCompetitor,
+      RatingGrowthEvent: ratingGrowthEvent,
       StoreFunnelDay: storeFunnelDay,
       StoreFunnelPageDay: storeFunnelPageDay,
       StoreFunnelSearchTerm: storeFunnelSearchTerm,

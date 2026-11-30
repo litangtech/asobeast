@@ -32,6 +32,7 @@ const instance = (id: string, processingDate: string): AscInstance => ({
 
 function build(status: OpenedConnection['status'] = 'active') {
   const api = {
+    downloadsReport: jest.fn().mockResolvedValue(null),
     discoveryReport: jest.fn((_remoteId: string, variant: string) =>
       Promise.resolve(variant === 'standard' ? { id: 'report' } : null),
     ),

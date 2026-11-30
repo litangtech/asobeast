@@ -6,9 +6,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import type {
   AscAnalyticsApi,
   AscInstance,
-  DiscoveryVariant,
+  ReportVariant,
 } from './asc-analytics-api';
 import { pivotDetailedReport, pivotDiscoveryReport } from './discovery-report';
+import { downloadUpserts, pivotDownloadReport } from './download-report';
 import {
   funnelUpserts,
   pageUpserts,
@@ -19,7 +20,7 @@ import {
 export interface PendingInstance {
   requestId: string;
   appId: string;
-  variant: DiscoveryVariant;
+  variant: ReportVariant;
   instance: AscInstance;
 }
 
@@ -30,11 +31,20 @@ interface Pivoted {
 }
 
 async function pivoted(
-  variant: DiscoveryVariant,
+  variant: ReportVariant,
   raw: Buffer,
   processingDate: string,
   appId: string,
 ): Promise<Pivoted> {
+  if (variant === 'downloads') {
+    const rows = await pivotDownloadReport(raw);
+    return {
+      statements: (workspaceId) =>
+        downloadUpserts(workspaceId, appId, processingDate, rows),
+      rows: rows.length,
+      unresolved: [],
+    };
+  }
   if (variant === 'detailed') {
     const rows = await pivotDetailedReport(raw, processingDate);
     return {
@@ -54,7 +64,8 @@ async function pivoted(
 const PROCESSED_COLUMN = {
   standard: 'lastProcessingDate',
   detailed: 'detailedLastProcessingDate',
-} as const satisfies Record<DiscoveryVariant, string>;
+  downloads: 'downloadLastProcessingDate',
+} as const satisfies Record<ReportVariant, string>;
 
 export interface AppliedInstance {
   rows: number;

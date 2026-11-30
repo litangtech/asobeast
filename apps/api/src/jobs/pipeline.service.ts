@@ -1,3 +1,7 @@
+import {
+  growthListings,
+  mergeMarketListings,
+} from '../rating-growth/growth-listing-targets';
 import { InjectFlowProducer, InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
@@ -343,7 +347,10 @@ export class PipelineService {
       })),
     );
     const reviewApps: AppTarget[] = app.isCompetitor ? [] : [own];
-    const marketListings = appFamilyMarketListings(app);
+    const marketListings = mergeMarketListings(
+      appFamilyMarketListings(app),
+      await growthListings(this.prisma, appId),
+    );
 
     return this.enqueue(
       { apps, keywords, reviewApps, marketListings },
