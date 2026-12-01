@@ -6729,6 +6729,7 @@
         ]
       },
       "get": {
+        "description": "The markets field lists the storefronts assigned to a competitor. A competitor without a market assignment history belongs to its original storefront.",
         "operationId": "CompetitorsController_list",
         "parameters": [
           {

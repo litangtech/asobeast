@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { changeGrowthCompetitor } from "@/lib/api/rating-growth";
-import { invalidateRatingGrowth } from "@/lib/queries";
+import { invalidateRatingGrowthCompetitors } from "@/lib/queries";
 import { useSingleFlight } from "@/lib/single-flight";
 
 export function GrowthCompetitorPicker({
@@ -41,7 +41,7 @@ export function GrowthCompetitorPicker({
     mutationFn: (id: string) =>
       changeGrowthCompetitor(report.own.id, report.country, id, "add"),
     onSuccess: () => {
-      invalidateRatingGrowth(client, report.own.id);
+      invalidateRatingGrowthCompetitors(client, report.own.id);
       setChosen("");
       setOpen(false);
       toast.success(text("Competitor added to rating growth"));

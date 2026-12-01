@@ -23,12 +23,14 @@ export function MarketPills({
   onChange,
   ariaLabel,
   allLabel,
+  allCount,
 }: {
   markets: readonly { country: string; count: number }[];
   value: string | null;
   onChange: (next: string | null) => void;
   ariaLabel: string;
   allLabel?: string;
+  allCount?: number;
 }) {
   return (
     <div
@@ -45,7 +47,7 @@ export function MarketPills({
         >
           <span className="font-medium">{allLabel}</span>
           <span className={count(value === null)}>
-            {markets.reduce((sum, entry) => sum + entry.count, 0)}
+            {allCount ?? markets.reduce((sum, entry) => sum + entry.count, 0)}
           </span>
         </button>
       ) : null}

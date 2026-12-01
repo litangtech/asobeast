@@ -28,8 +28,11 @@ export const KEYWORDS_1: Readonly<Record<string, string>> = {
   "This removes": "此删除",
   "from the comparison. Its keyword positions are recaptured only if you add it back.":
     "。它的关键词位置只有在你将它添加回来时才被重新捕捉。",
-  "{0} tracked {1}": "{0}跟踪{1}",
-  "Track the apps you rank against": "跟踪你排名的应用",
+  "{0} tracked competitor": "{0} 个竞品",
+  "{0} tracked competitors": "{0} 个竞品",
+  "Track the apps you rank against": "跟踪的竞品",
+  "All competitors": "全部",
+  "Competitor markets": "竞品市场筛选",
   "Nothing discovered in the last {0} days": "在过去的{0}天里 什么都没有发现",
   "Search apps": "搜索应用",
   "Untracked {0} apps appearing in your keyword search results over the last {1} days.":

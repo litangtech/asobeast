@@ -1,7 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@prisma/client';
-import type { RatingGrowthEvent, RatingGrowthReport } from '@asobeast/shared';
+import type {
+  CompetitorItem,
+  RatingGrowthEvent,
+  RatingGrowthReport,
+} from '@asobeast/shared';
 import { DEFAULT_WORKSPACE_ID } from '../src/common/tenancy/default-workspace';
 import { SecretBox } from '../src/common/crypto/secret-box';
 import { SECRET_BOX } from '../src/store-connect/secret-box.provider';
@@ -128,6 +132,31 @@ describe('Rating growth (e2e)', () => {
   });
 
   const period = 'from=2026-06-02&to=2026-06-02';
+
+  it('shows assigned markets in the competitor library and preserves the legacy home market', async () => {
+    const library = `/apps/${ownId}/competitors`;
+    const binding = `/apps/${ownId}/rating-growth/competitors/${rivalId}`;
+    const markets = async () => {
+      const response = await api.get(library).expect(200);
+      return (response.body as CompetitorItem[]).find(
+        (item) => item.id === rivalId,
+      )?.markets;
+    };
+
+    expect(await markets()).toEqual(['us']);
+    await api.post(`${binding}?country=cn`).expect(204);
+    expect(await markets()).toEqual(['cn']);
+    await api.post(`${binding}?country=us`).expect(204);
+    await api
+      .patch(`${binding}?country=us`)
+      .send({ active: false })
+      .expect(204);
+    expect(await markets()).toEqual(['cn', 'us']);
+    await api.delete(`${binding}?country=us`).expect(204);
+    expect(await markets()).toEqual(['cn']);
+    await api.delete(`${binding}?country=cn`).expect(204);
+    expect(await markets()).toEqual([]);
+  });
 
   it('uses lifetime ratings and sums downloads only in the selected market', async () => {
     const us = await api

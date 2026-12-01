@@ -4,6 +4,7 @@ import { UiText, useUiLanguage } from "@/components/language/UiLanguage";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
+import { useQueryState } from "nuqs";
 import { toast } from "sonner";
 import type { CompetitorItem } from "@asobeast/shared";
 import { AppIcon } from "@/components/AppIcon";
@@ -22,11 +23,13 @@ import {
 } from "@/components/ConfirmActionFooter";
 import { Badge } from "@/components/ui/badge";
 import { ExportCsvButton } from "@/components/ExportCsvButton";
+import { MarketPills } from "@/components/layout/MarketPills";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { removeCompetitor } from "@/lib/api";
 import { siblingControl, useCloseFocusHandoff } from "@/lib/focus-handoff";
 import { invalidateCompetitorMutation } from "@/lib/queries";
+import { countryParser } from "@/lib/search-params";
 import {
   formatNumber,
   formatPrice,
@@ -152,23 +155,58 @@ export function CompetitorList({
   id: string;
   competitors: CompetitorItem[];
 }) {
-  const count = competitors.length;
+  const { text } = useUiLanguage();
+  const [market, setMarket] = useQueryState("competitorMarket", countryParser);
+  const entries = competitors.map((competitor) => ({
+    competitor,
+    markets:
+      competitor.markets ??
+      (competitor.latestSnapshot?.country
+        ? [competitor.latestSnapshot.country]
+        : []),
+  }));
+  const counts = new Map<string, number>();
+  for (const { markets } of entries) {
+    for (const country of markets) {
+      counts.set(country, (counts.get(country) ?? 0) + 1);
+    }
+  }
+  const selected = counts.has(market) ? market : null;
+  const visible = selected
+    ? entries
+        .filter(({ markets }) => markets.includes(selected))
+        .map(({ competitor }) => competitor)
+    : competitors;
+  const count = visible.length;
+
   return (
     <div className="flex flex-col gap-3">
+      <MarketPills
+        ariaLabel={text("Competitor markets")}
+        allLabel={text("All competitors")}
+        allCount={competitors.length}
+        markets={[...counts]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([country, count]) => ({ country, count }))}
+        value={selected}
+        onChange={(next) => void setMarket(next)}
+      />
       <div className="flex items-center justify-between gap-2">
         <p className="text-body text-muted-foreground">
           <UiText
-            message="{0} tracked {1}"
-            values={[count, count === 1 ? "competitor" : "competitors"]}
+            message={
+              count === 1 ? "{0} tracked competitor" : "{0} tracked competitors"
+            }
+            values={[count]}
           />
         </p>
         <ExportCsvButton
           subject="competitors"
-          onClick={() => exportCompetitors(id, competitors)}
+          onClick={() => exportCompetitors(id, visible)}
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        {competitors.map((competitor) => (
+        {visible.map((competitor) => (
           <CompetitorCard key={competitor.id} id={id} competitor={competitor} />
         ))}
       </div>

@@ -1158,6 +1158,14 @@ export function invalidateRatingGrowth(client: QueryClient, id: string): void {
   void client.invalidateQueries({ queryKey: ratingGrowthKey(id) });
 }
 
+export function invalidateRatingGrowthCompetitors(
+  client: QueryClient,
+  id: string,
+): void {
+  invalidateRatingGrowth(client, id);
+  void client.invalidateQueries({ queryKey: appKeys.competitors(id) });
+}
+
 export function invalidateKeywords(client: QueryClient, id: string): void {
   void client.invalidateQueries({ queryKey: appKeys.keywordsRoot(id) });
 }

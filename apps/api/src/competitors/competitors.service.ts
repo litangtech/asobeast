@@ -132,12 +132,24 @@ export class CompetitorsService {
     await this.ensureApp(primaryId);
     const competitors = await this.prisma.app.findMany({
       where: { primaryAppId: primaryId },
-      include: { snapshots: LATEST_HOME_LISTING },
+      include: {
+        snapshots: LATEST_HOME_LISTING,
+        ratingGrowthOf: {
+          where: { appId: primaryId },
+          select: { country: true, deletedAt: true },
+          orderBy: { country: 'asc' },
+        },
+      },
       orderBy: { createdAt: 'asc' },
     });
-    return competitors.map((competitor) =>
-      toCompetitorItem(competitor, competitor.snapshots[0] ?? null),
-    );
+    return competitors.map((competitor) => ({
+      ...toCompetitorItem(competitor, competitor.snapshots[0] ?? null),
+      markets: competitor.ratingGrowthOf.length
+        ? competitor.ratingGrowthOf
+            .filter(({ deletedAt }) => deletedAt === null)
+            .map(({ country }) => country)
+        : [competitor.country],
+    }));
   }
 
   async remove(primaryId: string, competitorId: string): Promise<void> {

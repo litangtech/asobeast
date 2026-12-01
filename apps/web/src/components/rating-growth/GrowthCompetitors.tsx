@@ -35,7 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { changeGrowthCompetitor } from "@/lib/api/rating-growth";
-import { invalidateRatingGrowth } from "@/lib/queries";
+import { invalidateRatingGrowthCompetitors } from "@/lib/queries";
 import { ratingGrowthParsers } from "@/lib/search-params";
 import { useSingleFlight } from "@/lib/single-flight";
 import { GrowthCompetitorPicker } from "./GrowthCompetitorPicker";
@@ -399,7 +399,7 @@ function CompetitorActions({
   const mutation = useMutation({
     mutationFn: (action: "pause" | "resume" | "remove") =>
       changeGrowthCompetitor(report.own.id, report.country, app.id, action),
-    onSuccess: () => invalidateRatingGrowth(client, report.own.id),
+    onSuccess: () => invalidateRatingGrowthCompetitors(client, report.own.id),
     onError: (error) => toast.error(error.message),
   });
   const change = useSingleFlight(mutation);

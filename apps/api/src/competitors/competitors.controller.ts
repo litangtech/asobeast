@@ -96,7 +96,11 @@ export class CompetitorsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List competitors for an app' })
+  @ApiOperation({
+    summary: 'List competitors for an app',
+    description:
+      'The markets field lists the storefronts assigned to a competitor. A competitor without a market assignment history belongs to its original storefront.',
+  })
   list(@Param('id') id: string): Promise<CompetitorItem[]> {
     return this.competitors.list(id);
   }

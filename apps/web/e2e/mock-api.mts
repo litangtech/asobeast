@@ -4450,6 +4450,27 @@ const routes: Route[] = [
       if (id === ERROR_ID) return json(res, 500, errorEnvelope(500, path));
       const dataset = DATASETS[id];
       if (!dataset) return json(res, 404, errorEnvelope(404, path));
+      if (hasCookie(req, "e2e-competitor-markets", "1")) {
+        return json(res, 200, [
+          { ...dataset.competitors[0], markets: ["us", "kr"] },
+          {
+            ...dataset.competitors[0],
+            id: "local-rival",
+            name: "Korean Focus",
+            markets: ["kr"],
+          },
+          {
+            ...dataset.competitors[0],
+            id: "legacy-rival",
+            name: "Legacy Focus",
+            markets: undefined,
+            latestSnapshot: {
+              ...dataset.competitors[0]?.latestSnapshot,
+              country: "us",
+            },
+          },
+        ]);
+      }
       json(
         res,
         200,

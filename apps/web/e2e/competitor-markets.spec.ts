@@ -1,0 +1,56 @@
+import { expect, test } from "./session.mts";
+
+test("filters tracked competitors with visible market pills", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.context().addCookies([
+    { name: "asobeast_language", value: "zh-CN", url: "http://localhost:3000" },
+    {
+      name: "e2e-competitor-markets",
+      value: "1",
+      url: "http://localhost:3000",
+    },
+  ]);
+  await page.goto("/apps/app-1/competitors?gapCountry=kr");
+
+  const tracked = page.getByRole("region", { name: "跟踪的竞品" });
+  const markets = tracked.getByRole("group", { name: "竞品市场筛选" });
+  const all = markets.getByRole("button", { name: "全部 3" });
+  const korea = markets.getByRole("button", { name: "KR 2" });
+  const us = markets.getByRole("button", { name: "US 2" });
+  await expect(markets.getByRole("button").first()).toHaveAccessibleName(
+    "全部 3",
+  );
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(korea).toBeVisible();
+  await expect(us).toBeVisible();
+
+  await korea.click();
+  await expect(korea).toHaveAttribute("aria-pressed", "true");
+  await expect(tracked.getByText("Rival Focus", { exact: true })).toBeVisible();
+  await expect(
+    tracked.getByText("Korean Focus", { exact: true }),
+  ).toBeVisible();
+  await expect(tracked.getByText("Legacy Focus", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page).toHaveURL(/competitorMarket=kr/);
+  await expect(page).toHaveURL(/gapCountry=kr/);
+
+  await page.reload();
+  await expect(korea).toHaveAttribute("aria-pressed", "true");
+  await us.click();
+  await expect(
+    tracked.getByText("Legacy Focus", { exact: true }),
+  ).toBeVisible();
+  await expect(tracked.getByText("Korean Focus", { exact: true })).toHaveCount(
+    0,
+  );
+
+  await all.click();
+  await expect(
+    tracked.getByText("Korean Focus", { exact: true }),
+  ).toBeVisible();
+  await expect(page).not.toHaveURL(/competitorMarket=/);
+});

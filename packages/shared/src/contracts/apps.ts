@@ -32,6 +32,7 @@ export interface CompetitorItem {
   iconUrl: string | null;
   latestSnapshot: AppSnapshotSummary | null;
   delistedAt?: string | null;
+  markets?: string[];
 }
 
 export interface AppGroupMember {
