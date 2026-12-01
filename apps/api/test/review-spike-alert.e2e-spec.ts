@@ -97,6 +97,7 @@ describe('review.spike alerts (e2e)', () => {
       data: Array.from({ length: historyDays }, (_, back) =>
         [0, 1].map((slot) => ({
           appId: created.id,
+          country: store === Store.APP_STORE ? 'us' : null,
           reviewId: `seed-${back + 1}-${slot}`,
           score: 5,
           text: 'calm and lovely reminders every morning',
@@ -119,6 +120,18 @@ describe('review.spike alerts (e2e)', () => {
 
   it('raises one spike for a day the sync carried over its threshold', async () => {
     const appId = await seedApp(40);
+    await prisma.review.createMany({
+      data: burst('foreign', 15).map(
+        ({ reviewId, score, text, updatedAt }) => ({
+          appId,
+          country: 'jp',
+          reviewId,
+          score,
+          text,
+          reviewedAt: updatedAt,
+        }),
+      ),
+    });
 
     await sync(appId, burst('n', 9));
 

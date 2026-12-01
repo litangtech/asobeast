@@ -414,6 +414,9 @@ export const SIMPLIFIED_CHINESE: Readonly<Record<string, string>> = {
   Fixed: "修复",
   "Search results": "搜索结果",
   "All markets": "所有市场",
+  "Review market": "评论地区",
+  "No reviews have been stored for this market yet.":
+    "该地区暂无已同步的评论。",
   "All apps": "所有应用",
   Search: "搜索",
   Copy: "复制",

@@ -75,7 +75,7 @@ export class ReviewsService {
     payload: SyncReviewsPayload,
     finalAttempt = false,
   ): Promise<ReviewResult[]> {
-    const app = await this.prisma.app.findFirst({
+    const home = await this.prisma.app.findFirst({
       where: { id: payload.appId },
       select: {
         id: true,
@@ -85,12 +85,15 @@ export class ReviewsService {
         country: true,
       },
     });
-    if (!app) {
+    if (!home) {
       return [];
     }
 
+    const country =
+      home.store === Store.APP_STORE ? (payload.country ?? home.country) : null;
+    const app = { ...home, country: country ?? home.country };
     const provider = this.registry.get(app.store);
-    const expected = await this.expectsReviews(app.id);
+    const expected = await this.expectsReviews(app.id, country);
     const retries =
       expected || payload.backfill ? EMPTY_ANSWER_RETRIES[app.store] : 0;
     const fetched = await this.fetchPages(
@@ -126,7 +129,7 @@ export class ReviewsService {
         ? []
         : await this.prisma.review.createManyAndReturn({
             data: absent.map((review) =>
-              newReviewRow(app.id, review, checkedAt),
+              newReviewRow(app.id, review, checkedAt, country),
             ),
             skipDuplicates: true,
             select: { reviewId: true },
@@ -138,7 +141,7 @@ export class ReviewsService {
       await this.recordUpdates(app.id, fetched, known, checkedAt);
     }
 
-    if (!payload.backfill) {
+    if (!payload.backfill && app.country === home.country) {
       const alertApp = { id: app.id, name: app.name };
       await this.dispatchNegativeAlerts(alertApp, inserted);
       await this.dispatchNewReviewAlerts(alertApp, inserted);
@@ -204,9 +207,12 @@ export class ReviewsService {
     return fetched;
   }
 
-  private async expectsReviews(appId: string): Promise<boolean> {
+  private async expectsReviews(
+    appId: string,
+    country: string | null,
+  ): Promise<boolean> {
     const newest = await this.prisma.review.findFirst({
-      where: { appId, reviewedAt: { not: null } },
+      where: { appId, country, reviewedAt: { not: null } },
       orderBy: { reviewedAt: 'desc' },
       select: { reviewedAt: true },
     });
@@ -266,7 +272,11 @@ export class ReviewsService {
   }
 
   async list(appId: string, filters: ReviewListFilters): Promise<ReviewList> {
-    await this.ensureApp(appId);
+    const app = await this.ensureApp(appId);
+    const markets =
+      app.store === Store.APP_STORE && !filters.country
+        ? await this.reviewMarkets(appId, app.country)
+        : undefined;
 
     const { repliedAt } = this.prisma.review.fields;
     const inState = (state: ReviewReplyState | undefined) =>
@@ -284,7 +294,11 @@ export class ReviewsService {
           }),
           tx.review.count({ where: listed }),
           tx.review.findMany({
-            where: { appId, version: { not: null } },
+            where: {
+              appId,
+              version: { not: null },
+              ...(filters.country ? { country: filters.country } : {}),
+            },
             distinct: ['version'],
             select: { version: true },
           }),
@@ -304,6 +318,7 @@ export class ReviewsService {
       reviews: reviews.map((review) => this.toReviewItem(review)),
       total,
       counts,
+      ...(markets ? { markets } : {}),
       versions: sortVersionsNewestFirst(
         versions
           .map((row) => row.version)
@@ -316,6 +331,7 @@ export class ReviewsService {
     review: TranslationColumns & {
       id: string;
       reviewId: string;
+      country: string | null;
       userName: string | null;
       score: number;
       title: string | null;
@@ -330,6 +346,7 @@ export class ReviewsService {
     return {
       id: review.id,
       reviewId: review.reviewId,
+      country: review.country,
       userName: review.userName,
       score: review.score,
       title: review.title,
@@ -382,13 +399,41 @@ export class ReviewsService {
     };
   }
 
-  private async ensureApp(id: string): Promise<void> {
+  private async reviewMarkets(appId: string, home: string) {
+    const [rows, tracked, growth] = await Promise.all([
+      this.prisma.review.groupBy({
+        by: ['country'],
+        where: { appId, country: { not: null } },
+        _count: { _all: true },
+      }),
+      this.prisma.trackedKeyword.findMany({
+        where: { appId, active: true },
+        select: { keyword: { select: { country: true } } },
+      }),
+      this.prisma.ratingGrowthMarket.findMany({
+        where: { appId },
+        select: { country: true },
+      }),
+    ]);
+    const counts = new Map<string, number>([[home, 0]]);
+    for (const { keyword } of tracked) counts.set(keyword.country, 0);
+    for (const { country } of growth) counts.set(country, 0);
+    for (const { country, _count } of rows) {
+      if (country !== null) counts.set(country, _count._all);
+    }
+    return Array.from(counts, ([country, count]) => ({ country, count })).sort(
+      (a, b) => a.country.localeCompare(b.country),
+    );
+  }
+
+  private async ensureApp(id: string) {
     const app = await this.prisma.app.findFirst({
       where: { id },
-      select: { id: true },
+      select: { store: true, country: true },
     });
     if (!app) {
       throw new NotFoundException(`App ${id} not found`);
     }
+    return app;
   }
 }

@@ -162,6 +162,7 @@ export interface DetectLocalizationPayload extends WorkspaceJobPayload {
 
 export interface SyncReviewsPayload extends WorkspaceJobPayload {
   appId: string;
+  country?: string;
   pages: number;
   backfill: boolean;
 }
@@ -248,8 +249,14 @@ export function detectLocalizationJobId(
   return ['detect-localization', appId, localization, date].join('~');
 }
 
-export function reviewsJobId(appId: string, date: string): string {
-  return `reviews~${appId}~${date}`;
+export function reviewsJobId(
+  appId: string,
+  date: string,
+  country?: string,
+): string {
+  return country
+    ? `reviews~${appId}~${country}~${date}`
+    : `reviews~${appId}~${date}`;
 }
 
 export function reviewsBackfillJobId(appId: string): string {

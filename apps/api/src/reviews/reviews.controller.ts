@@ -20,13 +20,14 @@ export class ReviewsController {
   @Get()
   @ApiOperation({
     summary:
-      'Stored reviews for an app, filtered by star, version, date and reply state',
+      'Stored reviews for an app, filtered by storefront, star, version, date and reply state',
   })
   list(
     @Param('id') id: string,
     @Query() query: ReviewsQueryDto,
   ): Promise<ReviewList> {
     return this.reviews.list(id, {
+      country: query.country,
       score: query.score,
       version: query.version,
       from: dayOf(query.from),
@@ -46,6 +47,7 @@ export class ReviewsController {
     @Query() query: ReviewThemesQueryDto,
   ): Promise<ReviewThemes> {
     return this.themes.themes(id, {
+      country: query.country,
       score: query.score,
       version: query.version,
       from: dayOf(query.from),

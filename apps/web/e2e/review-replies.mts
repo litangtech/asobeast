@@ -91,6 +91,7 @@ export function listReviews(
   list: ReviewList,
   query: URLSearchParams,
 ): ReviewList {
+  const country = query.get("country");
   const score = query.get("score");
   const version = query.get("version");
   const from = query.get("from");
@@ -100,6 +101,7 @@ export function listReviews(
     .map((review) => withReply(appId, review))
     .filter(
       (review) =>
+        (!country || review.country === country) &&
         (!score || review.score === Number(score)) &&
         (!version || review.version === version) &&
         (!from || (review.reviewedAt ?? "") >= from),
@@ -115,6 +117,7 @@ export function listReviews(
     reviews: sorted.slice(0, limit),
     total: listed.length,
     versions: list.versions,
+    ...(!country && list.markets ? { markets: list.markets } : {}),
     counts: {
       needsReply: countOf("needs_reply"),
       drafted: countOf("drafted"),

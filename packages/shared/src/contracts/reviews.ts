@@ -90,6 +90,7 @@ export interface ReviewTranslation {
 }
 
 export interface ReviewItem {
+  country?: string | null;
   id: string;
   reviewId: string;
   userName: string | null;
@@ -109,7 +110,18 @@ export interface ReviewReplyPostResult {
   review: ReviewItem;
 }
 
+export interface ReviewFilters {
+  country?: string;
+  score?: number;
+  version?: string;
+  from?: string;
+  replyState?: ReviewReplyState;
+  sort?: ReviewSort;
+  limit?: number;
+}
+
 export interface ReviewList {
+  markets?: { country: string; count: number }[];
   reviews: ReviewItem[];
   total: number;
   versions: string[];

@@ -5,10 +5,12 @@ export function newReviewRow(
   appId: string,
   review: ReviewResult,
   replyCheckedAt: Date | null,
+  country: string | null,
 ): Prisma.ReviewCreateManyInput {
   const tracksReplies = replyCheckedAt !== null;
   return {
     appId,
+    country,
     reviewId: review.reviewId,
     userName: review.userName ?? null,
     score: review.score,

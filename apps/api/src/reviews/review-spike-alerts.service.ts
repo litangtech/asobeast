@@ -68,12 +68,13 @@ export class ReviewSpikeAlerts {
     const lowScoreMax = this.config.get('ALERT_REVIEW_SCORE_MAX', {
       infer: true,
     });
+    const country = app.store === Store.APP_STORE ? app.country : null;
     const [oldest, counts] = await Promise.all([
       this.prisma.review.aggregate({
-        where: { appId: app.id },
+        where: { appId: app.id, country },
         _min: { reviewedAt: true },
       }),
-      this.dayCounts(app.id, days[0], utcDayOf(now), lowScoreMax),
+      this.dayCounts(app.id, country, days[0], utcDayOf(now), lowScoreMax),
     ]);
     const oldestAt = oldest._min.reviewedAt;
     for (const day of days) {
@@ -107,6 +108,7 @@ export class ReviewSpikeAlerts {
 
   private async dayCounts(
     appId: string,
+    country: string | null,
     firstDay: string,
     today: string,
     lowScoreMax: number,
@@ -118,7 +120,8 @@ export class ReviewSpikeAlerts {
              COUNT(*)::int AS count,
              COUNT(*) FILTER (WHERE "score" <= ${lowScoreMax})::int AS low
       FROM "Review"
-      WHERE "appId" = ${appId} AND "reviewedAt" >= ${from} AND "reviewedAt" < ${to}
+      WHERE "appId" = ${appId} AND "country" IS NOT DISTINCT FROM ${country}::text
+        AND "reviewedAt" >= ${from} AND "reviewedAt" < ${to}
       GROUP BY 1
     `;
     return new Map(

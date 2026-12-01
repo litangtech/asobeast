@@ -9,6 +9,7 @@ import { presetToRange, type RatingsRange } from "@/lib/ranges";
 export const REVIEWS_SHOW_ALL_LIMIT = QUERY_BOUNDS.reviewsLimit.max;
 
 export interface ReviewView {
+  country?: string;
   score: number | null;
   version: string;
   since: RatingsRange | null;
@@ -17,10 +18,11 @@ export interface ReviewView {
 }
 
 export function reviewFilters(
-  { score, version, since, replyState, sort }: ReviewView,
+  { country, score, version, since, replyState, sort }: ReviewView,
   limit?: number,
 ): ReviewFilters {
   return {
+    ...(country ? { country } : {}),
     score: score ?? undefined,
     version: version || undefined,
     from: since ? presetToRange(since).from : undefined,

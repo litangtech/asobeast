@@ -68,7 +68,7 @@ export class ReviewThemesService {
       read(
         reviewsWhere(
           appId,
-          { version: scope.version, from: scope.from },
+          { country: scope.country, version: scope.version, from: scope.from },
           undefined,
           repliedAt,
         ),
@@ -81,7 +81,10 @@ export class ReviewThemesService {
         REVIEW_THEMES_CAP,
       ),
     ]);
-    const options = this.optionsFor(app);
+    const options = this.optionsFor({
+      ...app,
+      country: scope.country ?? app.country,
+    });
     return {
       themes: reviewThemes(baseline, shown, options),
       reviews: shown.length,
@@ -93,9 +96,10 @@ export class ReviewThemesService {
     app: ThemedApp & { id: string },
     day: string,
   ): Promise<ReviewSpikeTheme | null> {
+    const country = app.store === 'APP_STORE' ? app.country : null;
     const [baseline, shown] = await Promise.all([
       this.prisma.review.findMany({
-        where: { appId: app.id },
+        where: { appId: app.id, country },
         orderBy: reviewOrder('newest'),
         take: REVIEW_THEMES_BASELINE,
         select: THEMED_REVIEW,
@@ -103,6 +107,7 @@ export class ReviewThemesService {
       this.prisma.review.findMany({
         where: {
           appId: app.id,
+          country,
           reviewedAt: {
             gte: new Date(`${day}T00:00:00.000Z`),
             lt: new Date(`${addUtcDays(day, 1)}T00:00:00.000Z`),

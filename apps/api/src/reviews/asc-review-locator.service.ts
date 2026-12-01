@@ -22,6 +22,7 @@ export class AscReviewNotFoundError extends Error {
 
 export interface LocatableReview extends StoredReview {
   id: string;
+  country?: string | null;
   reply: { storeReviewId: string | null } | null;
 }
 
@@ -56,7 +57,7 @@ export class AscReviewLocator {
     if (remembered) return remembered;
     const candidates = await api.customerReviews(
       app.storeAppId,
-      listQuery(app.country, review),
+      listQuery(review.country ?? app.country, review),
     );
     const match = matchCustomerReview(review, candidates);
     if (!match) throw new AscReviewNotFoundError();

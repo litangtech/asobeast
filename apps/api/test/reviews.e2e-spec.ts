@@ -85,6 +85,7 @@ describe('ReviewsController (e2e)', () => {
         {
           appId: created.id,
           reviewId: 'r1',
+          country: 'us',
           score: 5,
           text: 'Love it',
           version: '2.0.0',
@@ -93,6 +94,7 @@ describe('ReviewsController (e2e)', () => {
         {
           appId: created.id,
           reviewId: 'r2',
+          country: 'us',
           score: 1,
           text: 'Broken',
           version: '1.0.0',
@@ -101,6 +103,7 @@ describe('ReviewsController (e2e)', () => {
         {
           appId: created.id,
           reviewId: 'r3',
+          country: 'us',
           score: 1,
           text: 'Crashes',
           version: '2.0.0',
@@ -146,6 +149,51 @@ describe('ReviewsController (e2e)', () => {
 
   const idsOf = (list: ReviewList) =>
     list.reviews.map((review) => review.reviewId);
+
+  it('stores and filters App Store reviews by the storefront that returned them', async () => {
+    const created = await seedApp();
+    const reviews = jest.fn().mockResolvedValue([
+      {
+        reviewId: 'jp1',
+        score: 2,
+        text: '日本のレビュー',
+        version: '3.0.0',
+        updatedAt: new Date('2026-07-13T00:00:00Z'),
+      },
+    ]);
+    jest.spyOn(app.get(StoreProviderRegistry), 'get').mockReturnValue({
+      store: Store.APP_STORE,
+      reviews,
+    } as unknown as ReturnType<StoreProviderRegistry['get']>);
+
+    await asWorkspace(app, () =>
+      app.get(ReviewsService).syncReviews({
+        appId: created.id,
+        country: 'jp',
+        pages: 1,
+        backfill: true,
+      }),
+    );
+    expect(reviews).toHaveBeenCalledWith('111', 'jp', 1);
+    const japan = await listReviews(created.id, '?country=jp');
+    expect(japan).toMatchObject({
+      total: 1,
+      reviews: [{ reviewId: 'jp1', country: 'jp' }],
+      versions: ['3.0.0'],
+      counts: { needsReply: 1, drafted: 0, replied: 0, updated: 0 },
+    });
+    expect(await listReviews(created.id)).toMatchObject({
+      total: 4,
+      markets: [
+        { country: 'jp', count: 1 },
+        { country: 'us', count: 3 },
+      ],
+    });
+    const themes = await api
+      .get(`/apps/${created.id}/reviews/themes?country=jp`)
+      .expect(200);
+    expect(themes.body).toMatchObject({ reviews: 1 });
+  });
 
   it('stores the developer reply state a Google Play sync returns', async () => {
     const created = await prisma.app.create({

@@ -26,6 +26,7 @@ const replyStateWheres = (
 });
 
 export interface ReviewScope {
+  country?: string;
   score?: number;
   version?: string;
   from?: Date;
@@ -33,10 +34,11 @@ export interface ReviewScope {
 
 export function reviewScopeWhere(
   appId: string,
-  { score, version, from }: ReviewScope,
+  { country, score, version, from }: ReviewScope,
 ): Prisma.ReviewWhereInput {
   return {
     appId,
+    ...(country !== undefined ? { country } : {}),
     ...(score !== undefined ? { score } : {}),
     ...(version !== undefined ? { version } : {}),
     ...(from !== undefined ? { reviewedAt: { gte: from } } : {}),

@@ -71,15 +71,19 @@ export interface ReviewsToolbarProps {
 
 function VersionSelect({
   id,
+  country,
   version,
   onChange,
 }: {
   id: string;
+  country?: string;
   version: string;
   onChange: (next: string) => void;
 }) {
   const { text: uiLabel } = useUiLanguage();
-  const { data } = useSuspenseQuery(reviewsOptions(id, {}));
+  const { data } = useSuspenseQuery(
+    reviewsOptions(id, country ? { country } : {}),
+  );
 
   return (
     <Select
@@ -264,7 +268,12 @@ export function ReviewsToolbar({
         ))}
       </div>
       <Suspense fallback={null}>
-        <VersionSelect id={id} version={view.version} onChange={onVersion} />
+        <VersionSelect
+          id={id}
+          country={view.country}
+          version={view.version}
+          onChange={onVersion}
+        />
       </Suspense>
       <SinceSelect since={view.since} onChange={onSince} />
       <ReplyStateSelect id={id} view={view} onChange={onReplyState} />

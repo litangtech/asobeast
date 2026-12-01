@@ -185,6 +185,7 @@ import {
   SEED_UNLISTED_MARKET,
   EMPTY_REVIEW_THEMES,
   UPDATE_REVIEW_THEMES,
+  APP_MARKET_REVIEWS,
   UPDATE_THEME_REVIEWS,
   TWIN_REVIEWS,
   RTL_REVIEWS,
@@ -1002,6 +1003,7 @@ const updateReviews = (req: IncomingMessage) =>
 
 const REVIEW_SETS: Record<string, typeof UPDATE_THEME_REVIEWS> = {
   update: UPDATE_THEME_REVIEWS,
+  markets: APP_MARKET_REVIEWS,
   twins: TWIN_REVIEWS,
   rtl: RTL_REVIEWS,
   emoji: EMOJI_REVIEWS,

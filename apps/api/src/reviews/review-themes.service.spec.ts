@@ -52,13 +52,17 @@ describe('ReviewThemesService.dayTheme', () => {
 
     expect(findMany).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ where: { appId: 'app_1' }, take: 500 }),
+      expect.objectContaining({
+        where: { appId: 'app_1', country: APP.country },
+        take: 500,
+      }),
     );
     expect(findMany).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
         where: {
           appId: 'app_1',
+          country: APP.country,
           reviewedAt: {
             gte: new Date('2026-11-02T00:00:00.000Z'),
             lt: new Date('2026-11-03T00:00:00.000Z'),

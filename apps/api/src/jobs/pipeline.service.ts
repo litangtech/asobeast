@@ -52,6 +52,7 @@ import {
   DailyTargets,
   DailyTargetsCollector,
   dedupeKeywords,
+  reviewTargets,
   KeywordTarget,
   MarketListingTarget,
 } from './daily-targets.service';
@@ -173,12 +174,13 @@ export class PipelineService {
         queueName: queueNameForStore(app.store),
         data: {
           appId: app.id,
+          ...(app.market ? { country: app.market } : {}),
           pages: 1,
           backfill: false,
           ...scope,
         },
         opts: {
-          ...childOptions(`daily~${reviewsJobId(app.id, date)}`),
+          ...childOptions(`daily~${reviewsJobId(app.id, date, app.market)}`),
           ...reviewSyncJobOptions(app.store),
         },
       })),
@@ -346,10 +348,14 @@ export class PipelineService {
         store: tracked.keyword.store,
       })),
     );
-    const reviewApps: AppTarget[] = app.isCompetitor ? [] : [own];
     const marketListings = mergeMarketListings(
       appFamilyMarketListings(app),
       await growthListings(this.prisma, appId),
+    );
+
+    const reviewApps = reviewTargets(
+      app.isCompetitor ? [] : [own],
+      marketListings,
     );
 
     return this.enqueue(
@@ -520,9 +526,15 @@ export class PipelineService {
       ...targets.reviewApps.map((app) => ({
         store: app.store,
         name: JOBS.SYNC_REVIEWS,
-        data: { appId: app.id, pages: 1, backfill: false, ...scope },
+        data: {
+          appId: app.id,
+          ...(app.market ? { country: app.market } : {}),
+          pages: 1,
+          backfill: false,
+          ...scope,
+        },
         opts: {
-          jobId: reviewsJobId(app.id, date),
+          jobId: reviewsJobId(app.id, date, app.market),
           ...reviewSyncJobOptions(app.store),
         },
       })),

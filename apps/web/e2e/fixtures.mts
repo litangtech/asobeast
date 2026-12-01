@@ -953,6 +953,19 @@ export const APP_1_REVIEWS: ReviewList = {
   ],
 };
 
+export const APP_MARKET_REVIEWS: ReviewList = {
+  ...APP_1_REVIEWS,
+  markets: [
+    { country: "jp", count: 1 },
+    { country: "kr", count: 0 },
+    { country: "us", count: 4 },
+  ],
+  reviews: APP_1_REVIEWS.reviews.map((review) => ({
+    ...review,
+    country: review.id === "rev-2" ? "jp" : "us",
+  })),
+};
+
 export const APP_GP_REVIEWS: ReviewList = {
   total: 3,
   versions: ["2.8.0", "2.7.0"],

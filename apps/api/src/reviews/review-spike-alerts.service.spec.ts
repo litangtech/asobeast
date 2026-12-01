@@ -128,15 +128,17 @@ describe('ReviewSpikeAlerts.raise', () => {
     ).toEqual(['2026-11-02', '2026-11-03']);
   });
 
-  it('counts the window from four weeks before the first judged day to tomorrow', async () => {
+  it('counts the storefront window from four weeks before the first judged day to tomorrow', async () => {
     const { service, queryRaw } = build();
 
     await service.raise(APP, [review('r1', '2026-11-02T10:00:00.000Z')], NOW);
 
-    const [, scoreMax, appId, from, to] = queryRaw.mock.calls[0] as unknown[];
-    expect([scoreMax, appId, from, to]).toEqual([
+    const [, scoreMax, appId, country, from, to] = queryRaw.mock
+      .calls[0] as unknown[];
+    expect([scoreMax, appId, country, from, to]).toEqual([
       2,
       'app_1',
+      'us',
       new Date('2026-10-05T00:00:00.000Z'),
       new Date('2026-11-04T00:00:00.000Z'),
     ]);

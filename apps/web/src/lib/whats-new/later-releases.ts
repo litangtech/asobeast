@@ -9,6 +9,11 @@ export const LATER_RELEASES: readonly Release[] = [
     changes: [
       {
         kind: "new",
+        title: "App Store reviews by market",
+        text: "Open Reviews and choose a market to see its written reviews, reply counts, and themes.",
+      },
+      {
+        kind: "new",
         title: "Rating growth",
         text: "See how App Store ratings grow by market, compare competitors, and mark changes on the charts. With App Store Connect linked, see how many downloads correspond to each net new rating.",
       },

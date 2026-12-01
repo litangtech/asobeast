@@ -26,10 +26,14 @@ export interface MarketListingTarget {
   country: string;
 }
 
+interface ReviewTarget extends AppTarget {
+  market?: string;
+}
+
 export interface DailyTargets {
   apps: AppTarget[];
   keywords: KeywordTarget[];
-  reviewApps: AppTarget[];
+  reviewApps: ReviewTarget[];
   marketListings: MarketListingTarget[];
 }
 
@@ -76,16 +80,16 @@ export class DailyTargetsCollector {
       (row) => !dropped.has(row.keywordId),
     );
 
+    const marketListings = mergeMarketListings(
+      marketListingTargets(apps, markets),
+      await growthListings(this.prisma),
+    );
+    const ownApps = apps.filter((app) => !app.isCompetitor);
     return {
       apps: apps.map(({ id, store, country }) => ({ id, store, country })),
       keywords: covered,
-      reviewApps: apps
-        .filter((app) => !app.isCompetitor)
-        .map(({ id, store, country }) => ({ id, store, country })),
-      marketListings: mergeMarketListings(
-        marketListingTargets(apps, markets),
-        await growthListings(this.prisma),
-      ),
+      reviewApps: reviewTargets(ownApps, marketListings),
+      marketListings,
     };
   }
 
@@ -213,4 +217,26 @@ export function dedupeBuckets<T extends CategoryBucket>(buckets: T[]): T[] {
     if (!seen.has(key)) seen.set(key, bucket);
   }
   return [...seen.values()];
+}
+
+export function reviewTargets(
+  ownApps: readonly AppTarget[],
+  marketListings: readonly MarketListingTarget[],
+): ReviewTarget[] {
+  const homeMarkets = new Map(
+    ownApps
+      .filter((app) => app.store === 'APP_STORE')
+      .map((app) => [app.id, app.country]),
+  );
+  return [
+    ...ownApps.map(({ id, store, country }) => ({ id, store, country })),
+    ...marketListings
+      .filter(
+        ({ id, store, country }) =>
+          store === 'APP_STORE' &&
+          homeMarkets.has(id) &&
+          homeMarkets.get(id) !== country,
+      )
+      .map((target) => ({ ...target, market: target.country })),
+  ];
 }

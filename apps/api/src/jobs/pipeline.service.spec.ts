@@ -613,7 +613,7 @@ describe('PipelineService', () => {
     await expect(service.fanOutDaily()).rejects.toThrow('redis unavailable');
   });
 
-  it('keeps a manual app fan out parent-free and reviews only the primary', async () => {
+  it('keeps a manual app fan out parent-free and reviews each tracked market of the primary', async () => {
     const appStoreQueue = buildQueue();
     const gplayQueue = buildQueue();
     const prisma = {
@@ -622,10 +622,17 @@ describe('PipelineService', () => {
           id: 'primary',
           store: 'APP_STORE',
           isCompetitor: false,
+          country: 'us',
           competitors: [{ id: 'competitor', store: 'GOOGLE_PLAY' }],
           tracked: [
-            { keywordId: 'keyword', keyword: { store: 'APP_STORE' } },
-            { keywordId: 'keyword', keyword: { store: 'APP_STORE' } },
+            {
+              keywordId: 'keyword',
+              keyword: { store: 'APP_STORE', country: 'jp' },
+            },
+            {
+              keywordId: 'keyword',
+              keyword: { store: 'APP_STORE', country: 'jp' },
+            },
           ],
         }),
       },
@@ -639,16 +646,24 @@ describe('PipelineService', () => {
     const summary = await service.fanOutApp('primary');
 
     expect(summary).toEqual({
-      apps: 2,
+      apps: 4,
       keywords: 1,
       categories: 0,
-      reviews: 1,
+      reviews: 2,
     });
     expect(flowProducer.add).not.toHaveBeenCalled();
     const reviewSyncs = appStoreQueue.add.mock.calls.filter(
       ([name]) => name === JOBS.SYNC_REVIEWS,
     );
-    expect(reviewSyncs).toHaveLength(1);
+    expect(reviewSyncs).toHaveLength(2);
+    expect(reviewSyncs[1][1]).toMatchObject({
+      appId: 'primary',
+      country: 'jp',
+    });
+    expect(reviewSyncs[1][2]).toMatchObject({
+      ...REVIEW_SYNC_JOB_OPTIONS,
+      jobId: 'reviews~primary~jp~2026-07-27',
+    });
     expect(reviewSyncs[0][2]).toMatchObject(REVIEW_SYNC_JOB_OPTIONS);
     expect(
       gplayQueue.add.mock.calls.filter(([name]) => name === JOBS.SYNC_REVIEWS),

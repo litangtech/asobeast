@@ -279,6 +279,7 @@ export class ReviewReplyPoster {
       select: {
         id: true,
         reviewId: true,
+        country: true,
         userName: true,
         score: true,
         title: true,

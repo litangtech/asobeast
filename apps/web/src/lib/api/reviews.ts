@@ -1,6 +1,7 @@
 import type {
   RatingsHistogram,
   RatingsHistory,
+  ReviewFilters,
   ReviewList,
   ReviewReplyDraftRequest,
   ReviewReplyDraftResult,
@@ -8,8 +9,6 @@ import type {
   ReviewReplyItem,
   ReviewReplyPatchRequest,
   ReviewReplyPostResult,
-  ReviewReplyState,
-  ReviewSort,
   ReviewThemes,
   ReviewTranslation,
   ReviewTranslationRequest,
@@ -17,18 +16,12 @@ import type {
 import { apiFetch, withQuery } from "./client";
 import type { RangeParams } from "./client";
 
-export interface ReviewFilters {
-  score?: number;
-  version?: string;
-  from?: string;
-  replyState?: ReviewReplyState;
-  sort?: ReviewSort;
-  limit?: number;
-}
+export type { ReviewFilters } from "@asobeast/shared";
 
 export type ReviewThemeFilters = Omit<ReviewFilters, "limit">;
 
 function filterParams({
+  country,
   score,
   version,
   from,
@@ -36,6 +29,7 @@ function filterParams({
   sort,
 }: ReviewThemeFilters): URLSearchParams {
   const params = new URLSearchParams();
+  if (country) params.set("country", country);
   if (score !== undefined) params.set("score", String(score));
   if (version) params.set("version", version);
   if (from) params.set("from", from);

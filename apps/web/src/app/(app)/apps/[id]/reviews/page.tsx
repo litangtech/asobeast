@@ -14,6 +14,7 @@ import {
   reviewThemesOptions,
 } from "@/lib/queries";
 import {
+  countryParser,
   reviewQueryParser,
   reviewReplyStateParser,
   reviewScoreParser,
@@ -34,6 +35,7 @@ export default async function ReviewsPage({
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
+    country?: string | string[];
     score?: string | string[];
     version?: string | string[];
     since?: string | string[];
@@ -45,6 +47,7 @@ export default async function ReviewsPage({
   const { id } = await params;
   const sp = await searchParams;
   const view: ReviewView = {
+    country: countryParser.parseServerSide(sp.country),
     score: reviewScoreParser.parseServerSide(sp.score),
     version: reviewVersionParser.parseServerSide(sp.version),
     since: reviewSinceParser.parseServerSide(sp.since),

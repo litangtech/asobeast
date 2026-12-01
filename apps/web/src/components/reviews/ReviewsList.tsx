@@ -15,8 +15,10 @@ import {
 } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatNumber } from "@/lib/format";
+import { MarketPills } from "@/components/layout/MarketPills";
 import { appDetailOptions, reviewsOptions } from "@/lib/queries";
 import {
+  countryParser,
   reviewQueryParser,
   reviewReplyParser,
   reviewReplyStateParser,
@@ -145,7 +147,11 @@ function ReviewCards({
     ) : (
       <EmptyState
         title={uiLabel("No reviews stored yet")}
-        body="Reviews appear after the next daily sync."
+        body={
+          view.country
+            ? "No reviews have been stored for this market yet."
+            : "Reviews appear after the next daily sync."
+        }
       />
     );
   }
@@ -180,7 +186,9 @@ function ReviewCards({
                 key={review.id}
                 appId={id}
                 store={app.store}
-                fallbackLanguage={storefrontLanguage(app.country)}
+                fallbackLanguage={storefrontLanguage(
+                  review.country ?? app.country,
+                )}
                 review={review}
                 twin={twin}
                 actions={
@@ -237,7 +245,32 @@ function ReviewCards({
   );
 }
 
+function ReviewMarketPills({
+  id,
+  country,
+  onChange,
+}: {
+  id: string;
+  country: string;
+  onChange: (country: string | null) => void;
+}) {
+  const { text: uiLabel } = useUiLanguage();
+  const { data } = useSuspenseQuery(reviewsOptions(id, {}));
+  if (!data.markets?.length) return null;
+  return (
+    <MarketPills
+      markets={data.markets}
+      value={country || null}
+      onChange={onChange}
+      ariaLabel={uiLabel("Review market")}
+      allLabel={uiLabel("All")}
+      allCount={data.total}
+    />
+  );
+}
+
 export function ReviewsList({ id }: { id: string }) {
+  const [country, setCountry] = useQueryState("country", countryParser);
   const [score, setScore] = useQueryState("score", reviewScoreParser);
   const [version, setVersion] = useQueryState("version", reviewVersionParser);
   const [since, setSince] = useQueryState("since", reviewSinceParser);
@@ -248,7 +281,7 @@ export function ReviewsList({ id }: { id: string }) {
   const [sort, setSort] = useQueryState("sort", reviewSortParser);
   const [query, setQuery] = useQueryState("q", reviewQueryParser);
   const [reply, setReply] = useQueryState("reply", reviewReplyParser);
-  const view: ReviewView = { score, version, since, replyState, sort };
+  const view: ReviewView = { country, score, version, since, replyState, sort };
 
   return (
     <Card>
@@ -261,6 +294,17 @@ export function ReviewsList({ id }: { id: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        <Suspense fallback={null}>
+          <ReviewMarketPills
+            id={id}
+            country={country}
+            onChange={(next) => {
+              void setCountry(next);
+              void setVersion(null);
+              void setReply(null);
+            }}
+          />
+        </Suspense>
         <Suspense fallback={<ReviewCountsSkeleton />}>
           <ReviewCountsStrip
             id={id}

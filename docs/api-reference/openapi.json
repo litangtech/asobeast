@@ -4997,6 +4997,16 @@
             }
           },
           {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "description": "App Store storefront as a two-letter country code",
+            "schema": {
+              "example": "jp",
+              "type": "string"
+            }
+          },
+          {
             "name": "from",
             "required": false,
             "in": "query",
@@ -5080,7 +5090,7 @@
             }
           }
         },
-        "summary": "Stored reviews for an app, filtered by star, version, date and reply state",
+        "summary": "Stored reviews for an app, filtered by storefront, star, version, date and reply state",
         "tags": [
           "reviews"
         ]
@@ -5095,6 +5105,16 @@
             "required": true,
             "in": "path",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "description": "App Store storefront as a two-letter country code",
+            "schema": {
+              "example": "jp",
               "type": "string"
             }
           },

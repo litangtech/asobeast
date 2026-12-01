@@ -5,7 +5,7 @@ import { UiText, useUiLanguage } from "@/components/language/UiLanguage";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ReviewItem, Store } from "@asobeast/shared";
 import { Badge } from "@/components/ui/badge";
-import { formatDate } from "@/lib/format";
+import { formatCountry, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ReplyStateBadge } from "./ReplyStateBadge";
 import {
@@ -187,6 +187,11 @@ export function ReviewCard({
           <span dir="auto" className="text-sm font-medium wrap-anywhere">
             {title}
           </span>
+        ) : null}
+        {review.country ? (
+          <Badge variant="outline" title={formatCountry(review.country)}>
+            <span>{review.country.toUpperCase()}</span>
+          </Badge>
         ) : null}
         {review.version ? (
           <Badge variant="outline">v{review.version}</Badge>

@@ -22,6 +22,34 @@ test("reviews tab lists stored reviews and the ratings chart", async ({
   await expect(page.getByText("Please add dark mode.")).toBeVisible();
 });
 
+test("switches App Store reviews between tracked markets and all reviews", async ({
+  context,
+  page,
+}) => {
+  await seedCookies(context, { e2e_reviews: "markets" });
+  await page.goto("/apps/app-1/reviews");
+  const markets = page.getByRole("group", { name: "Review market" });
+  const all = markets.getByRole("button", { name: "All 5" });
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("article")).toHaveCount(5);
+  await hydrated(all);
+
+  await markets.getByRole("button", { name: "JP 1" }).click();
+  await expect(page).toHaveURL(/country=jp/);
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(
+    page.getByRole("article").getByText("Crashes often"),
+  ).toBeVisible();
+
+  await markets.getByRole("button", { name: "KR 0" }).click();
+  await expect(
+    page.getByText("No reviews have been stored for this market yet."),
+  ).toBeVisible();
+  await all.click();
+  await expect(page).not.toHaveURL(/country=/);
+  await expect(page.getByRole("article")).toHaveCount(5);
+});
+
 test("a star filter writes to the url and narrows the list", async ({
   page,
 }) => {

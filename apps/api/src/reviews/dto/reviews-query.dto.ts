@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
@@ -11,14 +11,27 @@ import {
   Min,
 } from 'class-validator';
 import {
+  COUNTRY_PATTERN,
   QUERY_BOUNDS,
+  type ReviewFilters,
   REVIEW_REPLY_STATES,
   REVIEW_SORTS,
   type ReviewReplyState,
   type ReviewSort,
 } from '@asobeast/shared';
 
-export class ReviewsQueryDto {
+export class ReviewsQueryDto implements ReviewFilters {
+  @ApiPropertyOptional({
+    description: 'App Store storefront as a two-letter country code',
+    example: 'jp',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.toLowerCase() : value,
+  )
+  @Matches(COUNTRY_PATTERN)
+  country?: string;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()
