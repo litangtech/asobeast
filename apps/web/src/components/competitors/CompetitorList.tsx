@@ -6,7 +6,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { toast } from "sonner";
-import type { AppSnapshotSummary, CompetitorItem } from "@asobeast/shared";
+import type {
+  AppDetail,
+  CompetitorItem,
+  ListingMarket,
+} from "@asobeast/shared";
 import { AppIcon } from "@/components/AppIcon";
 import { DelistedBadge } from "@/components/apps/DelistedBadge";
 import {
@@ -35,6 +39,7 @@ import { siblingControl, useCloseFocusHandoff } from "@/lib/focus-handoff";
 import {
   competitorsOptions,
   invalidateCompetitorMutation,
+  listingMarketsOptions,
 } from "@/lib/queries";
 import { countryParser } from "@/lib/search-params";
 import {
@@ -157,7 +162,7 @@ function CompetitorRating({
   snapshot,
   showMissing,
 }: {
-  snapshot: AppSnapshotSummary | null;
+  snapshot?: Pick<ListingMarket, "ratingAvg" | "ratingCount"> | null;
   showMissing: boolean;
 }) {
   const average = snapshot?.ratingAvg ?? null;
@@ -178,13 +183,68 @@ function CompetitorRating({
   ) : null;
 }
 
+function OwnAppCard({
+  app,
+  market,
+}: {
+  app: AppDetail;
+  market: string | null;
+}) {
+  const { text } = useUiLanguage();
+  const isOtherMarket = market !== null && market !== app.country;
+  const marketRead = useQuery({
+    ...listingMarketsOptions(app.id),
+    enabled: isOtherMarket,
+  });
+  const snapshot = isOtherMarket
+    ? marketRead.data?.find((listing) => listing.country === market)
+    : app.latestSnapshot;
+  const error = isOtherMarket && failedRead(marketRead);
+
+  return (
+    <Card role="group" aria-label={text("Your own app")} className="gap-0 p-4">
+      <div className="flex items-start gap-4">
+        <AppIcon src={app.iconUrl} name={app.name} />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className="truncate font-medium">
+            {app.name ?? text("Untitled app")}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="outline" className="bg-(--primary-subtle)">
+              <UiText message="Your own app" />
+            </Badge>
+            <span className="text-xs text-muted-foreground">
+              {(market ?? app.country).toUpperCase()}
+            </span>
+          </div>
+          {error ? (
+            <InlineQueryError
+              message={text("Could not load market ratings")}
+              read={marketRead}
+            />
+          ) : (
+            <div className="text-xs text-muted-foreground">
+              {isOtherMarket && marketRead.isPending ? (
+                <UiText message="Loading market ratings…" />
+              ) : (
+                <CompetitorRating snapshot={snapshot} showMissing />
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export function CompetitorList({
-  id,
+  app,
   competitors,
 }: {
-  id: string;
+  app: AppDetail;
   competitors: CompetitorItem[];
 }) {
+  const id = app.id;
   const { text } = useUiLanguage();
   const [market, setMarket] = useQueryState("competitorMarket", countryParser);
   const entries = competitors.map((competitor) => ({
@@ -225,33 +285,39 @@ export function CompetitorList({
 
   return (
     <div className="flex flex-col gap-3">
-      <MarketPills
-        ariaLabel={text("Competitor markets")}
-        allLabel={text("All competitors")}
-        allCount={competitors.length}
-        markets={[...counts]
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([country, count]) => ({ country, count }))}
-        value={selected}
-        onChange={(next) => void setMarket(next)}
-      />
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-body text-muted-foreground">
-          <UiText
-            message={
-              count === 1 ? "{0} tracked competitor" : "{0} tracked competitors"
-            }
-            values={[count]}
+      {competitors.length > 0 ? (
+        <>
+          <MarketPills
+            ariaLabel={text("Competitor markets")}
+            allLabel={text("All competitors")}
+            allCount={competitors.length}
+            markets={[...counts]
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([country, count]) => ({ country, count }))}
+            value={selected}
+            onChange={(next) => void setMarket(next)}
           />
-        </p>
-        <ExportCsvButton
-          subject="competitors"
-          aria-disabled={!marketReady || undefined}
-          onClick={() => {
-            if (marketReady) exportCompetitors(id, visible);
-          }}
-        />
-      </div>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-body text-muted-foreground">
+              <UiText
+                message={
+                  count === 1
+                    ? "{0} tracked competitor"
+                    : "{0} tracked competitors"
+                }
+                values={[count]}
+              />
+            </p>
+            <ExportCsvButton
+              subject="competitors"
+              aria-disabled={!marketReady || undefined}
+              onClick={() => {
+                if (marketReady) exportCompetitors(id, visible);
+              }}
+            />
+          </div>
+        </>
+      ) : null}
       {selected !== null && failedRead(marketRead) ? (
         <InlineQueryError
           message={text("Could not load market ratings")}
@@ -264,6 +330,7 @@ export function CompetitorList({
         </p>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
+        <OwnAppCard app={app} market={selected} />
         {visible.map((competitor) => (
           <CompetitorCard
             key={competitor.id}

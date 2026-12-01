@@ -291,12 +291,13 @@ test("collapsing the tracked section hides the form and the list together", asyn
   await expect(exportCompetitors).toHaveCount(1);
 });
 
-test("with no competitors the first section holds the form alone", async ({
+test("with no competitors the first section shows the own app and add form", async ({
   page,
 }) => {
   await open(page, "/apps/app-2/competitors");
 
   await expect(addForm(page)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Your own app" })).toBeVisible();
   await expect(page.getByText(/tracked competitor/)).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Export CSV of competitors" }),

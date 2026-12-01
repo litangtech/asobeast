@@ -33,6 +33,7 @@ export const KEYWORDS_1: Readonly<Record<string, string>> = {
   "Track the apps you rank against": "跟踪的竞品",
   "All competitors": "全部",
   "Competitor markets": "竞品市场筛选",
+  "Your own app": "自家 App",
   "No ratings for this market yet": "暂无该市场评分",
   "Loading market ratings…": "正在加载地区评分…",
   "Could not load market ratings": "无法加载地区评分",

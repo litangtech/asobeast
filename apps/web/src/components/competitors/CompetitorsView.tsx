@@ -7,7 +7,7 @@ import { CollapsedSectionsProvider } from "@/components/layout/CollapsedSections
 import { CollapsibleCard } from "@/components/layout/CollapsibleCard";
 import { KNOWN_SECTIONS } from "@/components/layout/known-sections";
 import { Skeleton } from "@/components/ui/skeleton";
-import { competitorsOptions } from "@/lib/queries";
+import { appDetailOptions, competitorsOptions } from "@/lib/queries";
 import { AddCompetitorForm } from "./AddCompetitorForm";
 import { BreakdownOpenerProvider } from "./breakdown-opener";
 import { ComparisonMatrix } from "./ComparisonMatrix";
@@ -23,8 +23,8 @@ import {
 
 function CompetitorListSection({ id }: { id: string }) {
   const { data: competitors } = useSuspenseQuery(competitorsOptions(id));
-  if (competitors.length === 0) return null;
-  return <CompetitorList id={id} competitors={competitors} />;
+  const { data: app } = useSuspenseQuery(appDetailOptions(id));
+  return <CompetitorList app={app} competitors={competitors} />;
 }
 
 export function CompetitorsView({

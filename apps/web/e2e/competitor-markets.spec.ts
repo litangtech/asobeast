@@ -68,12 +68,20 @@ test("shows ratings only from the selected competitor market", async ({
   ]);
   await page.goto("/apps/app-1/competitors?competitorMarket=kr");
   const tracked = page.getByRole("region", { name: "跟踪的竞品" });
+  const own = tracked.getByRole("group", { name: "自家 App" });
+  await expect(own.getByText("Focus Timer", { exact: true })).toBeVisible();
+  await expect(own.getByText("★ 4.7 (860)", { exact: true })).toBeVisible();
   await expect(tracked.getByText("★ 4.1 (320)", { exact: true })).toBeVisible();
+  expect(
+    await tracked.getByText(/^(Focus Timer|Rival Focus)$/).allTextContents(),
+  ).toEqual(["Focus Timer", "Rival Focus"]);
   await expect(
     tracked.getByText("暂无该市场评分", { exact: true }),
   ).toBeVisible();
   await expect(tracked.getByText(/12,000/)).toHaveCount(0);
   await tracked.getByRole("button", { name: "US 2" }).click();
+  await expect(own.getByText("★ 4.8 (24,000)", { exact: true })).toBeVisible();
+  await expect(own.getByText("★ 4.7 (860)", { exact: true })).toHaveCount(0);
   await expect(
     tracked.getByText("★ 4.5 (12,000)", { exact: true }),
   ).toHaveCount(2);

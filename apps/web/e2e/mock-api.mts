@@ -2246,6 +2246,19 @@ const STALE_MARKET_COOKIE = "e2e_stale_market";
 const RATINGS_MARKETS_COOKIE = "e2e_ratings_markets";
 
 function listingMarketsOf(req: IncomingMessage): ListingMarket[] {
+  if (hasCookie(req, "e2e-competitor-markets", "1")) {
+    return [
+      ...APP_1_LISTING_MARKETS,
+      {
+        country: "kr",
+        home: false,
+        tracked: true,
+        capturedAt: APP_1_LISTING_MARKETS[0]?.capturedAt ?? null,
+        ratingAvg: 4.7,
+        ratingCount: 860,
+      },
+    ];
+  }
   if (hasCookie(req, RATINGS_MARKETS_COOKIE, "wide")) {
     return APP_1_WIDE_LISTING_MARKETS;
   }

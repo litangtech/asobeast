@@ -15,7 +15,7 @@ export const LATER_RELEASES: readonly Release[] = [
       {
         kind: "improved",
         title: "Filter tracked competitors by market",
-        text: "Choose a storefront above the tracked competitors list to see the ratings from that market or export the apps you follow there.",
+        text: "Choose a storefront to see ratings for your app alongside tracked competitors in that market, or export the competitors you follow there.",
       },
       {
         kind: "new",
