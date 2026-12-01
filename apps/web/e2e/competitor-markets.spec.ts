@@ -54,3 +54,30 @@ test("filters tracked competitors with visible market pills", async ({
   ).toBeVisible();
   await expect(page).not.toHaveURL(/competitorMarket=/);
 });
+
+test("shows ratings only from the selected competitor market", async ({
+  page,
+}) => {
+  await page.context().addCookies([
+    { name: "asobeast_language", value: "zh-CN", url: "http://localhost:3000" },
+    {
+      name: "e2e-competitor-markets",
+      value: "1",
+      url: "http://localhost:3000",
+    },
+  ]);
+  await page.goto("/apps/app-1/competitors?competitorMarket=kr");
+  const tracked = page.getByRole("region", { name: "跟踪的竞品" });
+  await expect(tracked.getByText("★ 4.1 (320)", { exact: true })).toBeVisible();
+  await expect(
+    tracked.getByText("暂无该市场评分", { exact: true }),
+  ).toBeVisible();
+  await expect(tracked.getByText(/12,000/)).toHaveCount(0);
+  await tracked.getByRole("button", { name: "US 2" }).click();
+  await expect(
+    tracked.getByText("★ 4.5 (12,000)", { exact: true }),
+  ).toHaveCount(2);
+  await expect(tracked.getByText("★ 4.1 (320)", { exact: true })).toHaveCount(
+    0,
+  );
+});

@@ -69,3 +69,16 @@ export function latestListingIn(
     take: 1,
   } as const;
 }
+
+export function latestListingForAppMarket(market: string) {
+  return {
+    ...LATEST_HOME_LISTING,
+    where: {
+      localization: HOME_LISTING.localization,
+      OR: [
+        { country: null, app: { country: market } },
+        { country: market, app: { country: { not: market } } },
+      ],
+    },
+  } satisfies Prisma.App$snapshotsArgs;
+}

@@ -133,6 +133,58 @@ describe('Rating growth (e2e)', () => {
 
   const period = 'from=2026-06-02&to=2026-06-02';
 
+  it('reads competitor snapshots from the requested market without a home fallback', async () => {
+    await prisma.appSnapshot.createMany({
+      data: [
+        {
+          country: null,
+          localization: null,
+          ratingAvg: 4.8,
+          ratingCount: 8000,
+        },
+        { country: 'kr', localization: null, ratingAvg: 4.1, ratingCount: 320 },
+        {
+          country: 'kr',
+          localization: 'en-US',
+          ratingAvg: 3.5,
+          ratingCount: 10,
+        },
+      ].map((snapshot) => ({
+        appId: rivalId,
+        title: 'Rival',
+        description: '',
+        capturedAt: calendar('2026-06-03'),
+        raw: {},
+        ...snapshot,
+      })),
+    });
+    const lookup = async (query = '') => {
+      const response = await api
+        .get(`/apps/${ownId}/competitors${query}`)
+        .expect(200);
+      return (response.body as CompetitorItem[]).find(
+        (item) => item.id === rivalId,
+      );
+    };
+
+    expect((await lookup())?.latestSnapshot).toMatchObject({
+      country: 'us',
+      ratingAvg: 4.8,
+      ratingCount: 8000,
+    });
+    expect((await lookup('?country=us'))?.latestSnapshot).toMatchObject({
+      country: 'us',
+      ratingAvg: 4.8,
+      ratingCount: 8000,
+    });
+    expect((await lookup('?country=kr'))?.latestSnapshot).toMatchObject({
+      country: 'kr',
+      ratingAvg: 4.1,
+      ratingCount: 320,
+    });
+    expect((await lookup('?country=jp'))?.latestSnapshot).toBeNull();
+  });
+
   it('shows assigned markets in the competitor library and preserves the legacy home market', async () => {
     const library = `/apps/${ownId}/competitors`;
     const binding = `/apps/${ownId}/rating-growth/competitors/${rivalId}`;

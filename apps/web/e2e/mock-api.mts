@@ -4451,23 +4451,38 @@ const routes: Route[] = [
       const dataset = DATASETS[id];
       if (!dataset) return json(res, 404, errorEnvelope(404, path));
       if (hasCookie(req, "e2e-competitor-markets", "1")) {
+        const fixture = dataset.competitors[0];
+        const snapshot = fixture?.latestSnapshot;
+        if (!snapshot) return json(res, 404, errorEnvelope(404, path));
+        const country = new URL(path, "http://localhost").searchParams.get(
+          "country",
+        );
+        const home = { ...snapshot, country: "us" };
+        const korea = {
+          ...snapshot,
+          country: "kr",
+          ratingAvg: 4.1,
+          ratingCount: 320,
+        };
         return json(res, 200, [
-          { ...dataset.competitors[0], markets: ["us", "kr"] },
           {
-            ...dataset.competitors[0],
+            ...fixture,
+            markets: ["us", "kr"],
+            latestSnapshot: country === "kr" ? korea : home,
+          },
+          {
+            ...fixture,
             id: "local-rival",
             name: "Korean Focus",
             markets: ["kr"],
+            latestSnapshot: country === "kr" ? null : home,
           },
           {
-            ...dataset.competitors[0],
+            ...fixture,
             id: "legacy-rival",
             name: "Legacy Focus",
             markets: undefined,
-            latestSnapshot: {
-              ...dataset.competitors[0]?.latestSnapshot,
-              country: "us",
-            },
+            latestSnapshot: country === "kr" ? null : home,
           },
         ]);
       }

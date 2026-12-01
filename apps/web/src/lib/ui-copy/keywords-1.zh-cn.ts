@@ -33,6 +33,9 @@ export const KEYWORDS_1: Readonly<Record<string, string>> = {
   "Track the apps you rank against": "跟踪的竞品",
   "All competitors": "全部",
   "Competitor markets": "竞品市场筛选",
+  "No ratings for this market yet": "暂无该市场评分",
+  "Loading market ratings…": "正在加载地区评分…",
+  "Could not load market ratings": "无法加载地区评分",
   "Nothing discovered in the last {0} days": "在过去的{0}天里 什么都没有发现",
   "Search apps": "搜索应用",
   "Untracked {0} apps appearing in your keyword search results over the last {1} days.":

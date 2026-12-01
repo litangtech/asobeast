@@ -5,10 +5,17 @@ import type {
   CompetitorItem,
   CompetitorSuggestions,
 } from "@asobeast/shared";
-import { apiFetch } from "./client";
+import { apiFetch, withQuery } from "./client";
 
-export function getCompetitors(appId: string): Promise<CompetitorItem[]> {
-  return apiFetch<CompetitorItem[]>(`/apps/${appId}/competitors`);
+export function getCompetitors(
+  appId: string,
+  country?: string,
+): Promise<CompetitorItem[]> {
+  const params = new URLSearchParams();
+  if (country) params.set("country", country);
+  return apiFetch<CompetitorItem[]>(
+    withQuery(`/apps/${appId}/competitors`, params),
+  );
 }
 
 export function addCompetitor(

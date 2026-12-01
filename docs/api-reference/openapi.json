@@ -6729,7 +6729,7 @@
         ]
       },
       "get": {
-        "description": "The markets field lists the storefronts assigned to a competitor. A competitor without a market assignment history belongs to its original storefront.",
+        "description": "The markets field lists the storefronts assigned to a competitor. A competitor without a market assignment history belongs to its original storefront. With country set, latestSnapshot comes from that storefront and is null if no snapshot exists there. Without country, it comes from each competitor’s original storefront.",
         "operationId": "CompetitorsController_list",
         "parameters": [
           {
@@ -6737,6 +6737,16 @@
             "required": true,
             "in": "path",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "description": "Return the latest snapshot from this storefront.",
+            "schema": {
+              "example": "kr",
               "type": "string"
             }
           }

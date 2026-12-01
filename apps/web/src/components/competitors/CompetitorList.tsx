@@ -2,11 +2,11 @@
 
 import { UiText, useUiLanguage } from "@/components/language/UiLanguage";
 import { useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { toast } from "sonner";
-import type { CompetitorItem } from "@asobeast/shared";
+import type { AppSnapshotSummary, CompetitorItem } from "@asobeast/shared";
 import { AppIcon } from "@/components/AppIcon";
 import { DelistedBadge } from "@/components/apps/DelistedBadge";
 import {
@@ -23,12 +23,19 @@ import {
 } from "@/components/ConfirmActionFooter";
 import { Badge } from "@/components/ui/badge";
 import { ExportCsvButton } from "@/components/ExportCsvButton";
+import {
+  failedRead,
+  InlineQueryError,
+} from "@/components/layout/InlineQueryError";
 import { MarketPills } from "@/components/layout/MarketPills";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { removeCompetitor } from "@/lib/api";
 import { siblingControl, useCloseFocusHandoff } from "@/lib/focus-handoff";
-import { invalidateCompetitorMutation } from "@/lib/queries";
+import {
+  competitorsOptions,
+  invalidateCompetitorMutation,
+} from "@/lib/queries";
 import { countryParser } from "@/lib/search-params";
 import {
   formatNumber,
@@ -49,9 +56,11 @@ const removalSuccessor = (card: HTMLElement | null): HTMLElement | null =>
 function CompetitorCard({
   id,
   competitor,
+  showMissingRating,
 }: {
   id: string;
   competitor: CompetitorItem;
+  showMissingRating: boolean;
 }) {
   const { text: uiLabel } = useUiLanguage();
   const queryClient = useQueryClient();
@@ -92,14 +101,10 @@ function CompetitorCard({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {snapshot?.ratingAvg !== null && snapshot !== null ? (
-              <span>
-                ★ {formatRating(snapshot.ratingAvg)}
-                {snapshot.ratingCount !== null
-                  ? ` (${formatNumber(snapshot.ratingCount)})`
-                  : ""}
-              </span>
-            ) : null}
+            <CompetitorRating
+              snapshot={snapshot}
+              showMissing={showMissingRating}
+            />
             {snapshot?.price !== null && snapshot !== null ? (
               <span>
                 <UiText
@@ -148,6 +153,31 @@ function CompetitorCard({
   );
 }
 
+function CompetitorRating({
+  snapshot,
+  showMissing,
+}: {
+  snapshot: AppSnapshotSummary | null;
+  showMissing: boolean;
+}) {
+  const average = snapshot?.ratingAvg ?? null;
+  const count = snapshot?.ratingCount ?? null;
+  if (average !== null) {
+    return (
+      <span>
+        ★ {formatRating(average)}
+        {count !== null ? ` (${formatNumber(count)})` : ""}
+      </span>
+    );
+  }
+  if (count !== null) {
+    return <UiText message="{0} ratings" values={[formatNumber(count)]} />;
+  }
+  return showMissing ? (
+    <UiText message="No ratings for this market yet" />
+  ) : null;
+}
+
 export function CompetitorList({
   id,
   competitors,
@@ -172,12 +202,26 @@ export function CompetitorList({
     }
   }
   const selected = counts.has(market) ? market : null;
+  const marketRead = useQuery({
+    ...competitorsOptions(id, selected ?? undefined),
+    enabled: selected !== null,
+  });
+  const localSnapshots = new Map(
+    marketRead.data?.map(({ id, latestSnapshot }) => [id, latestSnapshot]),
+  );
   const visible = selected
     ? entries
         .filter(({ markets }) => markets.includes(selected))
-        .map(({ competitor }) => competitor)
+        .map(({ competitor }) => {
+          const local = localSnapshots.get(competitor.id);
+          return {
+            ...competitor,
+            latestSnapshot: local?.country === selected ? local : null,
+          };
+        })
     : competitors;
   const count = visible.length;
+  const marketReady = selected === null || marketRead.data !== undefined;
 
   return (
     <div className="flex flex-col gap-3">
@@ -202,12 +246,31 @@ export function CompetitorList({
         </p>
         <ExportCsvButton
           subject="competitors"
-          onClick={() => exportCompetitors(id, visible)}
+          aria-disabled={!marketReady || undefined}
+          onClick={() => {
+            if (marketReady) exportCompetitors(id, visible);
+          }}
         />
       </div>
+      {selected !== null && failedRead(marketRead) ? (
+        <InlineQueryError
+          message={text("Could not load market ratings")}
+          read={marketRead}
+        />
+      ) : null}
+      {selected !== null && marketRead.isPending && !failedRead(marketRead) ? (
+        <p role="status" className="text-caption text-muted-foreground">
+          <UiText message="Loading market ratings…" />
+        </p>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         {visible.map((competitor) => (
-          <CompetitorCard key={competitor.id} id={id} competitor={competitor} />
+          <CompetitorCard
+            key={competitor.id}
+            id={id}
+            competitor={competitor}
+            showMissingRating={selected !== null && marketReady}
+          />
         ))}
       </div>
     </div>

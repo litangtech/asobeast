@@ -873,10 +873,10 @@ export const rankDistributionHistoryOptions = (
     queryFn: () => getRankDistributionHistory(id, params, country),
   });
 
-export const competitorsOptions = (id: string) =>
+export const competitorsOptions = (id: string, country?: string) =>
   queryOptions({
-    queryKey: appKeys.competitors(id),
-    queryFn: () => getCompetitors(id),
+    queryKey: [...appKeys.competitors(id), ...marketKey(country)],
+    queryFn: () => getCompetitors(id, country),
   });
 
 export const competitorSuggestionsOptions = (id: string) =>

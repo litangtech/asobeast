@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -96,13 +97,22 @@ export class CompetitorsController {
   }
 
   @Get()
+  @ApiQuery({
+    name: 'country',
+    required: false,
+    description: 'Return the latest snapshot from this storefront.',
+    example: 'kr',
+  })
   @ApiOperation({
     summary: 'List competitors for an app',
     description:
-      'The markets field lists the storefronts assigned to a competitor. A competitor without a market assignment history belongs to its original storefront.',
+      'The markets field lists the storefronts assigned to a competitor. A competitor without a market assignment history belongs to its original storefront. With country set, latestSnapshot comes from that storefront and is null if no snapshot exists there. Without country, it comes from each competitor’s original storefront.',
   })
-  list(@Param('id') id: string): Promise<CompetitorItem[]> {
-    return this.competitors.list(id);
+  list(
+    @Param('id') id: string,
+    @Query('country') country?: string,
+  ): Promise<CompetitorItem[]> {
+    return this.competitors.list(id, country);
   }
 
   @Delete(':competitorId')

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   addUtcDays,
+  assertStorefront,
   CompetitorAnalysis,
   CompetitorDiscovery,
   CompetitorItem,
@@ -34,7 +35,10 @@ import { existingGapLists } from './competitor-gaps';
 import { recentChecks } from './competitor-recent-checks';
 import { aggregateDiscovery } from './discovery';
 import { DiscoveryQueryDto } from './dto/discovery-query.dto';
-import { LATEST_HOME_LISTING } from '../apps/listing';
+import {
+  LATEST_HOME_LISTING,
+  latestListingForAppMarket,
+} from '../apps/listing';
 import { TOP_TEN_ROWS } from '../rankings/top-ten';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -128,12 +132,15 @@ export class CompetitorsService {
     return toCompetitorItem(app, snapshot);
   }
 
-  async list(primaryId: string): Promise<CompetitorItem[]> {
-    await this.ensureApp(primaryId);
+  async list(primaryId: string, country?: string): Promise<CompetitorItem[]> {
+    const app = await this.ensureApp(primaryId);
+    if (country) assertStorefront(app.store, country);
     const competitors = await this.prisma.app.findMany({
       where: { primaryAppId: primaryId },
       include: {
-        snapshots: LATEST_HOME_LISTING,
+        snapshots: country
+          ? latestListingForAppMarket(country)
+          : LATEST_HOME_LISTING,
         ratingGrowthOf: {
           where: { appId: primaryId },
           select: { country: true, deletedAt: true },
@@ -325,13 +332,14 @@ export class CompetitorsService {
     });
   }
 
-  private async ensureApp(appId: string): Promise<void> {
+  private async ensureApp(appId: string) {
     const app = await this.prisma.app.findFirst({
       where: { id: appId },
-      select: { id: true },
+      select: { store: true },
     });
     if (!app) {
       throw new NotFoundException(`App ${appId} not found`);
     }
+    return app;
   }
 }
