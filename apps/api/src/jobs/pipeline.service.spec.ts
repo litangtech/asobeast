@@ -10,6 +10,7 @@ import { WorkspaceFanOut } from '../common/tenancy/workspace-fanout';
 import { DEFAULT_WORKSPACE_ID } from '../common/tenancy/default-workspace';
 import { TrackedKeywordAccess } from '../keywords/tracked-keyword.access';
 import { PrismaService } from '../prisma/prisma.service';
+import type { MarketCategoryRanksService } from '../category-ranks/market-category-ranks.service';
 import { DailyCategoryBuckets } from './daily-category-buckets.service';
 import { JOB_OPTIONS, REVIEW_SYNC_JOB_OPTIONS } from './job-options';
 import { JOBS, QUEUES } from './jobs.types';
@@ -149,10 +150,12 @@ describe('PipelineService', () => {
       gplayQueue as unknown as Queue,
       flowProducer as unknown as FlowProducer,
       { ...emptyPrisma(), ...(prisma as object) } as PrismaService,
-      categoryRanks as unknown as CategoryRanksService,
       new DailyCategoryBuckets(
         categoryRanks as unknown as CategoryRanksService,
         chartFollows as unknown as ChartFollowsService,
+        {
+          buckets: jest.fn().mockResolvedValue([]),
+        } as unknown as MarketCategoryRanksService,
       ),
       new DailyTargetsCollector({
         ...emptyPrisma(),

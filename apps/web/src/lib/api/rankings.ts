@@ -1,5 +1,6 @@
 import type {
   CategoryRankSeries,
+  MarketCategoryRanks,
   RankingSeries,
   SerpMovers,
   SerpSnapshot,
@@ -52,4 +53,10 @@ export function getCategoryRanks(
   return apiFetch<CategoryRankSeries>(
     withQuery(`/apps/${appId}/category-ranks`, params),
   );
+}
+
+export function getMarketCategoryRanks(
+  appId: string,
+): Promise<MarketCategoryRanks> {
+  return apiFetch<MarketCategoryRanks>(`/apps/${appId}/category-ranks/markets`);
 }

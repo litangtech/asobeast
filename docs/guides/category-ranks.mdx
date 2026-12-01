@@ -1,6 +1,6 @@
 ---
 title: Follow category ranks
-description: "asobeast captures free, paid and grossing chart positions daily for the home storefront, so a chart move reads alongside keyword positions."
+description: "See your app’s category rank across tracked storefronts and follow its chart history in the home storefront."
 icon: trophy
 keywords: ["category ranks","charts","free","paid","grossing","genre"]
 ---
@@ -9,7 +9,7 @@ Category ranks are your position in a store chart rather than in a search result
 
 ## What is captured?
 
-The daily run captures the free, paid and grossing charts of the app's category and of the overall chart. The app's position is recorded in its own free or paid chart, depending on its price, and in the grossing chart, which is why a paid app shows no free series. Each observation records the app, the date, the collection and the genre.
+In the home storefront, the daily run captures the free, paid and grossing charts of the app's category and of the overall chart. The app's position is recorded in its own free or paid chart, depending on its price, and in the grossing chart, which is why a paid app shows no free series. Each observation records the app, the date, the collection and the genre.
 
 | Field | Meaning |
 | --- | --- |
@@ -17,7 +17,7 @@ The daily run captures the free, paid and grossing charts of the app's category 
 | Genre | The store category the chart belongs to |
 | Date | The UTC date of the observation |
 
-Capture stays on the home market, like reviews. See [Countries and markets](/concepts/countries).
+On the app overview, **Category ranks by market** compares the latest position in the app's primary category for each tracked storefront. The daily run captures the free or paid chart that matches the app's price in that storefront, using its latest listing to choose a category. Each position links to the dated capture behind it. A market waiting for a capture reads **Not captured yet**. A nonempty capture that does not contain the app shows its depth, such as `>100`. See [Countries and markets](/concepts/countries).
 
 The headline on the overview card links to the chart it was read from, so you can read every app in that chart. See [Read top charts](/guides/top-charts).
 
@@ -27,7 +27,7 @@ Chart positions use the same convention as keyword positions: 1 based, with an a
 
 The App Store chart feed answers 100 positions and Google Play answers 200, so the captured depth is 100 for an App Store chart and 200 for a Google Play chart. An App Store app outside its chart reads `Not in top 100`.
 
-The overview card headlines the chart the app competes in: the paid chart for an app whose latest snapshot has a price above zero, the free chart otherwise. The headline names the chart it read, as in `#2 in Games · paid chart`. When that chart was captured but the app is outside it, the headline reads the grossing chart if the app ranks there and says so. When the app's own chart has no capture on the latest capture date, for example just after a price change, it reads the grossing chart too. Only series captured on that latest date are read, so an older position on the app's own chart never stands in for the current one. The overall chart is read only when no genre chart exists. The legend and the tooltip keep listing every series the chart captured.
+The overview card headlines the chart the app competes in: the paid chart for an app whose latest snapshot has a price above zero, the free chart otherwise. The headline names the chart it read, as in `Games paid chart · #2`. When that chart was captured but the app is outside it, the headline reads the grossing chart if the app ranks there and says so. When the app's own chart has no capture on the latest capture date, for example just after a price change, it reads the grossing chart too. Only series captured on that latest date are read, so an older position on the app's own chart never stands in for the current one. The overall chart is read only when no genre chart exists. The legend and the tooltip keep listing every series the chart captured.
 
 Read a chart movement against your keyword positions on the same dates. A chart fall with stable keyword positions usually points at conversion or at a competitor's promotion rather than at your metadata.
 
@@ -35,7 +35,7 @@ Chart moves can also reach you as alerts. See [Chart moves](/guides/alerts#chart
 
 ## What does it cost?
 
-Three charts for the app's category and three for the overall chart, each one store request a day, shared by every app and workspace in that chart, because the same capture serves the whole instance. See [Read top charts](/guides/top-charts) for the whole chart behind a position and [The daily pipeline and rate limits](/concepts/pipeline) for the budget.
+The daily run can need six home storefront charts and one primary category chart per additional storefront. Each distinct chart needs one store request per day and the same capture serves every app and workspace in that chart. See [Read top charts](/guides/top-charts) for the whole chart behind a position and [The daily pipeline and rate limits](/concepts/pipeline) for the budget.
 
 Category jobs remain the smallest slice of the daily budget, and the budget card in settings, shown to the platform operator, reports the real number. See [The daily pipeline and rate limits](/concepts/pipeline).
 

@@ -3,7 +3,11 @@ import { join } from 'path';
 import { INestApplication, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaClient, Store } from '@prisma/client';
-import { ApiErrorEnvelope, CategoryRankSeries } from '@asobeast/shared';
+import {
+  ApiErrorEnvelope,
+  CategoryRankSeries,
+  MarketCategoryRanks,
+} from '@asobeast/shared';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { addDays, utcToday } from '../src/analytics/analytics.support';
@@ -11,6 +15,7 @@ import { testDb } from './helpers/test-db';
 import { ownerAgent, useCookies } from './helpers/session';
 import { obliterateQueues, settleBootRegistration } from './obliterate-queues';
 import { DEFAULT_WORKSPACE_ID } from '../src/common/tenancy/default-workspace';
+import { MarketCategoryRanksService } from '../src/category-ranks/market-category-ranks.service';
 import { CategoryRanksService } from '../src/category-ranks/category-ranks.service';
 import { StoreProviderRegistry } from '../src/store-providers/store-provider.registry';
 import { StoreProvider } from '../src/store-providers/types';
@@ -80,6 +85,128 @@ describe('CategoryRanksController (e2e)', () => {
     expect(body.statusCode).toBe(404);
     expect(body.path).toBe('/apps/missing/category-ranks');
     expect(typeof body.message).toBe('string');
+  });
+
+  it('reads each tracked market from its own shared chart capture', async () => {
+    const id = 'market-category-app';
+    const storeAppId = 'market-category-store';
+    const store = Store.APP_STORE;
+    await prisma.app.create({
+      data: {
+        id,
+        storeAppId,
+        store,
+        workspaceId: DEFAULT_WORKSPACE_ID,
+        country: 'cn',
+        snapshots: {
+          create: [
+            {
+              title: 'Home',
+              description: '',
+              raw: { primaryGenreId: '6015', price: 0 },
+            },
+            {
+              country: 'jp',
+              title: 'Japan',
+              description: '',
+              raw: { primaryGenreId: '6015', price: 0 },
+            },
+            {
+              country: 'au',
+              title: 'Australia',
+              description: '',
+              raw: { primaryGenreId: '6007', price: 3 },
+            },
+          ],
+        },
+      },
+    });
+    await prisma.ratingGrowthMarket.createMany({
+      data: ['jp', 'au', 'tw'].map((country) => ({
+        appId: id,
+        workspaceId: DEFAULT_WORKSPACE_ID,
+        country,
+      })),
+    });
+    const date = utcToday();
+    await prisma.chartCapture.deleteMany({
+      where: {
+        date,
+        store,
+        device: 'iphone',
+        OR: [
+          { country: { in: ['cn', 'jp'] }, genre: '6015', collection: 'free' },
+          { country: 'au', genre: '6007', collection: 'paid' },
+        ],
+      },
+    });
+    const key = {
+      store,
+      device: 'iphone',
+      collection: 'free',
+      genre: '6015',
+      date,
+    };
+    await prisma.chartCapture.create({
+      data: {
+        ...key,
+        country: 'cn',
+        depth: 100,
+        entries: { create: { position: 88, storeAppId, title: 'Home' } },
+      },
+    });
+    await prisma.chartCapture.create({
+      data: {
+        ...key,
+        country: 'jp',
+        depth: 100,
+        entries: {
+          create: { position: 100, storeAppId: 'other-app', title: 'Other' },
+        },
+      },
+    });
+    await prisma.chartCapture.create({
+      data: {
+        ...key,
+        country: 'au',
+        genre: '6007',
+        collection: 'paid',
+        depth: 100,
+      },
+    });
+
+    const response = await api
+      .get(`/apps/${id}/category-ranks/markets`)
+      .expect(200);
+    const body = response.body as MarketCategoryRanks;
+    expect(body.markets).toMatchObject([
+      {
+        country: 'cn',
+        chart: { collection: 'free', genre: '6015' },
+        capture: { position: 88, depth: 100, listsNoApps: false },
+      },
+      {
+        country: 'au',
+        chart: { collection: 'paid', genre: '6007' },
+        capture: { position: null, listsNoApps: true },
+      },
+      {
+        country: 'jp',
+        chart: { collection: 'free', genre: '6015' },
+        capture: { position: null, depth: 100, listsNoApps: false },
+      },
+      { country: 'tw', chart: null, capture: null },
+    ]);
+    const service = app.get(MarketCategoryRanksService);
+    const scheduled = await asWorkspace(app, () =>
+      service.buckets(
+        ['cn', 'jp', 'au', 'tw'].map((country) => ({ id, country, store })),
+      ),
+    );
+    expect(scheduled).toEqual([
+      { store, country: 'jp', collection: 'free', genre: '6015' },
+      { store, country: 'au', collection: 'paid', genre: '6007' },
+    ]);
   });
 
   it('groups category rank history by collection and genre', async () => {

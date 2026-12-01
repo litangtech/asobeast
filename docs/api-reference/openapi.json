@@ -4403,6 +4403,37 @@
         ]
       }
     },
+    "/apps/{id}/category-ranks/markets": {
+      "get": {
+        "operationId": "CategoryRanksController_markets",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Latest position in the primary category of each tracked storefront",
+        "tags": [
+          "category-ranks"
+        ]
+      }
+    },
     "/apps/{id}/category-ranks": {
       "get": {
         "operationId": "CategoryRanksController_history",

@@ -13,6 +13,7 @@ import { CategoryRankCard } from "@/components/overview/CategoryRankCard";
 import { CoverageCard } from "@/components/overview/CoverageCard";
 import { FunnelCard } from "@/components/overview/FunnelCard";
 import { GapHeadlineCard } from "@/components/overview/GapHeadlineCard";
+import { MarketCategoryRanksCard } from "@/components/overview/MarketCategoryRanksCard";
 import { MoversCard } from "@/components/overview/MoversCard";
 import { RatingsByMarketCard } from "@/components/overview/RatingsByMarketCard";
 import { KNOWN_SECTIONS } from "@/components/layout/known-sections";
@@ -45,6 +46,7 @@ import {
   firstRunOptions,
   funnelOptions,
   listingMarketsOptions,
+  marketCategoryRanksOptions,
   rankDistributionHistoryOptions,
   storeConnectionsOptions,
   visibilityOptions,
@@ -105,6 +107,7 @@ export default async function AppOverviewPage({
   ]);
   const funnel = !app.isCompetitor;
   if (funnel) {
+    await queryClient.prefetchQuery(marketCategoryRanksOptions(id));
     void scope.then((country) =>
       queryClient.prefetchQuery(funnelOptions(id, FUNNEL_SERIES_DAYS, country)),
     );
@@ -141,6 +144,10 @@ export default async function AppOverviewPage({
         <Suspense fallback={<StatCardsSkeleton />}>
           <StatCards id={id} />
         </Suspense>
+
+        {app.isCompetitor ? null : (
+          <MarketCategoryRanksCard id={id} store={app.store} />
+        )}
 
         <Suspense fallback={<FunnelCardSkeleton />}>
           <FunnelCard id={id} store={app.store} />

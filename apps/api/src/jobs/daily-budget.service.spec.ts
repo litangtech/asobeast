@@ -9,6 +9,7 @@ import {
 import { ChartFollowsService } from '../charts/chart-follows.service';
 import { Env } from '../config/env';
 import { DailyBudgetService } from './daily-budget.service';
+import type { MarketCategoryRanksService } from '../category-ranks/market-category-ranks.service';
 import { DailyCategoryBuckets } from './daily-category-buckets.service';
 import { DailyCapacity } from './daily-capacity.service';
 import { DailyTargets, DailyTargetsCollector } from './daily-targets.service';
@@ -60,6 +61,9 @@ describe('DailyBudgetService', () => {
       new DailyCategoryBuckets(
         { buckets } as unknown as CategoryRanksService,
         { buckets: followed } as unknown as ChartFollowsService,
+        {
+          buckets: jest.fn().mockResolvedValue([]),
+        } as unknown as MarketCategoryRanksService,
       ),
       { perDay } as unknown as DailyCapacity,
       quota as unknown as QuotaService,

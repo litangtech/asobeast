@@ -4,11 +4,13 @@ import {
   type CategoryRankSeriesItem,
 } from "@asobeast/shared";
 import { describe, expect, it } from "vitest";
+import { uiText } from "@/lib/ui-language";
 import {
   chartDepthOf,
   headlineChartHref,
   headlineSeries,
-  notInChartLabel,
+  categoryChartLabel,
+  categoryRankLabel,
 } from "./category-headline";
 
 const LATEST = Date.UTC(2026, 9, 5);
@@ -190,20 +192,39 @@ describe("headlineSeries", () => {
   });
 });
 
-describe("notInChartLabel", () => {
-  it("says the depth the chart was captured at", () => {
+describe("category rank copy", () => {
+  const chinese = (message: string, values?: readonly unknown[]) =>
+    uiText("zh-CN", message, values);
+
+  it("uses Chinese category and collection names in one chart label", () => {
     expect(
-      notInChartLabel({
-        ...series("free", "6007", [null]),
-        genreName: "Productivity",
-        depth: 100,
-      }),
-    ).toBe("Not in top 100 in Productivity");
+      categoryChartLabel(
+        { collection: "free", genre: "6015", genreName: "ファイナンス" },
+        "APP_STORE",
+        chinese,
+      ),
+    ).toBe("财务免费榜");
+    expect(
+      categoryChartLabel(
+        { collection: "grossing", genre: "6014", genreName: "Games" },
+        "APP_STORE",
+        chinese,
+      ),
+    ).toBe("游戏畅销榜");
+    expect(categoryRankLabel(series("free", "6015", [97]), chinese)).toBe(
+      "第 97 名",
+    );
   });
 
-  it("keeps the old depth for a series captured before depth was recorded", () => {
-    expect(notInChartLabel(series("free", "6014", [null]))).toBe(
-      "Not in top 200 in Games",
+  it("says the captured depth when the app is outside the chart", () => {
+    expect(
+      categoryRankLabel(
+        { ...series("free", "6007", [null]), depth: 100 },
+        chinese,
+      ),
+    ).toBe("未进前 100 名");
+    expect(categoryRankLabel(series("free", "6014", [null]), chinese)).toBe(
+      "未进前 200 名",
     );
   });
 });

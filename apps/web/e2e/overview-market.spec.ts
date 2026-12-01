@@ -17,6 +17,27 @@ const pickMarket = async (page: Page, name: string) => {
   await page.getByRole("option", { name }).click();
 };
 
+test("shows the primary category rank and chart depth side by side", async ({
+  page,
+}) => {
+  await page.goto("/apps/app-1");
+  const ranks = card(page, "Category ranks by market");
+  const home = ranks.getByRole("row", { name: /United States/ });
+  const abroad = ranks.getByRole("row", { name: /Poland/ });
+  await expect(home).toContainText("Finance");
+  await expect(home.getByRole("link", { name: "#88" })).toHaveAttribute(
+    "href",
+    /country=us.*genre=6015.*collection=free.*date=2026-11-30/,
+  );
+  await expect(abroad.getByRole("link", { name: ">100" })).toHaveAttribute(
+    "href",
+    /country=pl/,
+  );
+  await expect(ranks.getByRole("row", { name: /Japan/ })).toContainText(
+    "Not captured yet",
+  );
+});
+
 test("counts every market until a market is chosen", async ({ page }) => {
   await page.goto("/apps/app-1");
 

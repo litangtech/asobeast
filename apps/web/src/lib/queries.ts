@@ -71,6 +71,7 @@ import {
   getBillingCatalog,
   getBudget,
   getCategoryRanks,
+  getMarketCategoryRanks,
   getChangeImpact,
   getChanges,
   getEmailAlerts,
@@ -193,6 +194,8 @@ export const appKeys = {
     [...appKeys.detail(id), "serp-movers"] as const,
   serpMovers: (id: string, days: number, country: string | null) =>
     [...appKeys.detail(id), "serp-movers", { days, country }] as const,
+  marketCategoryRanks: (id: string) =>
+    [...appKeys.detail(id), "category-ranks", "markets"] as const,
   categoryRanks: (id: string, params: RangeParams) =>
     [...appKeys.detail(id), "category-ranks", params] as const,
   audit: (id: string) => [...appKeys.detail(id), "audit"] as const,
@@ -827,6 +830,12 @@ export const categoryRanksOptions = (id: string, params: RangeParams) =>
   queryOptions({
     queryKey: appKeys.categoryRanks(id, params),
     queryFn: () => getCategoryRanks(id, params),
+  });
+
+export const marketCategoryRanksOptions = (id: string) =>
+  queryOptions({
+    queryKey: appKeys.marketCategoryRanks(id),
+    queryFn: () => getMarketCategoryRanks(id),
   });
 
 export const AUDIT_RUN_POLL_MS = 2_000;

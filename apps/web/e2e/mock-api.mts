@@ -4453,6 +4453,31 @@ const routes: Route[] = [
     /^\/apps\/([^/]+)\/category-ranks$/,
     (dataset) => dataset.categoryRanks,
   ),
+  appRoute(/^\/apps\/([^/]+)\/category-ranks\/markets$/, () => ({
+    markets: [
+      {
+        country: "us",
+        chart: { collection: "free", genre: "6015", genreName: "Finance" },
+        capture: {
+          date: "2026-11-30",
+          position: 88,
+          depth: 100,
+          listsNoApps: false,
+        },
+      },
+      {
+        country: "pl",
+        chart: { collection: "free", genre: "6015", genreName: "Finance" },
+        capture: {
+          date: "2026-11-30",
+          position: null,
+          depth: 100,
+          listsNoApps: false,
+        },
+      },
+      { country: "jp", chart: null, capture: null },
+    ],
+  })),
   {
     method: "GET",
     pattern: /^\/apps\/([^/]+)\/competitors$/,

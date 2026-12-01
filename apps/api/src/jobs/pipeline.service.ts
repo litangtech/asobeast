@@ -11,10 +11,7 @@ import {
   STORES,
 } from '@asobeast/shared';
 import { FlowJobNode, FlowProducer, JobsOptions, Queue } from 'bullmq';
-import {
-  CategoryBucket,
-  CategoryRanksService,
-} from '../category-ranks/category-ranks.service';
+import { CategoryBucket } from '../category-ranks/category-ranks.service';
 import {
   WorkspaceContext,
   WorkspaceScope,
@@ -84,7 +81,6 @@ export class PipelineService {
     @InjectFlowProducer(FLOW_PRODUCERS.DAILY_PIPELINE)
     private readonly flowProducer: FlowProducer,
     private readonly prisma: PrismaService,
-    private readonly categoryRanks: CategoryRanksService,
     private readonly categoryBuckets: DailyCategoryBuckets,
     private readonly targets: DailyTargetsCollector,
     private readonly workspace: WorkspaceContext,
@@ -144,6 +140,7 @@ export class PipelineService {
     );
     const buckets = await this.categoryBuckets.of(
       targets.apps.map((app) => app.id),
+      targets.marketListings,
     );
     const childOptions = (jobId: string) => ({
       ...JOB_OPTIONS,
@@ -360,7 +357,10 @@ export class PipelineService {
 
     return this.enqueue(
       { apps, keywords, reviewApps, marketListings },
-      await this.categoryRanks.buckets(apps.map((target) => target.id)),
+      await this.categoryBuckets.forApps(
+        apps.map((target) => target.id),
+        marketListings,
+      ),
       app.workspaceId,
       app.id,
     );
@@ -375,7 +375,10 @@ export class PipelineService {
         );
         return this.enqueue(
           targets,
-          await this.categoryBuckets.of(targets.apps.map((app) => app.id)),
+          await this.categoryBuckets.of(
+            targets.apps.map((app) => app.id),
+            targets.marketListings,
+          ),
           workspaceId,
           workspaceId,
         );

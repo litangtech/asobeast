@@ -9,6 +9,11 @@ export const LATER_RELEASES: readonly Release[] = [
     changes: [
       {
         kind: "new",
+        title: "Category ranks by market",
+        text: "See where your app ranks in its category across the markets you track, directly on the app overview.",
+      },
+      {
+        kind: "new",
         title: "App Store reviews by market",
         text: "Open Reviews and choose a market to see its written reviews, reply counts, and themes.",
       },

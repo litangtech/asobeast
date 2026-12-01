@@ -41,6 +41,7 @@ export class DailyBudgetService {
     ]);
     const buckets = await this.categoryBuckets.of(
       targets.apps.map((app) => app.id),
+      targets.marketListings,
     );
 
     const stores = await Promise.all(

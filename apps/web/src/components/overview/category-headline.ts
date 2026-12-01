@@ -1,4 +1,5 @@
 import {
+  chartGenreName,
   defaultChartDevice,
   OVERALL_GENRE,
   type CategoryCollection,
@@ -18,8 +19,30 @@ export function chartDepthOf(series: CategoryRankSeriesItem[]): number {
     : Math.max(...series.map(depthOf));
 }
 
-export function notInChartLabel(item: CategoryRankSeriesItem): string {
-  return `Not in top ${depthOf(item)} in ${item.genreName}`;
+type Translate = (message: string, values?: readonly unknown[]) => string;
+
+const CHART_LABELS: Record<CategoryCollection, string> = {
+  free: "{0} free chart",
+  paid: "{0} paid chart",
+  grossing: "{0} grossing chart",
+};
+
+export function categoryChartLabel(
+  item: Pick<CategoryRankSeriesItem, "collection" | "genre" | "genreName">,
+  store: Store,
+  text: Translate,
+): string {
+  const name = chartGenreName(store, item.genre) ?? item.genreName;
+  return text(CHART_LABELS[item.collection], [text(name)]);
+}
+
+export function categoryRankLabel(
+  item: CategoryRankSeriesItem,
+  text: Translate,
+): string {
+  return item.current === null
+    ? text("Not in top {0}", [depthOf(item)])
+    : text("#{0}", [item.current]);
 }
 
 const lastCapturedOn = (item: CategoryRankSeriesItem): string =>

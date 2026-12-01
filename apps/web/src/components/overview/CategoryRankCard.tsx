@@ -30,10 +30,11 @@ import { presetToRange, RANGE_PRESETS, type RangePreset } from "@/lib/ranges";
 import { rangeParser } from "@/lib/search-params";
 import { MAX_SERIES } from "@/components/charts/pivot";
 import {
+  categoryChartLabel,
+  categoryRankLabel,
   chartDepthOf,
   headlineChartHref,
   headlineSeries,
-  notInChartLabel,
 } from "./category-headline";
 import { ChartNotice, ChartSkeleton } from "@/components/charts/ChartStates";
 import {
@@ -64,7 +65,11 @@ function seriesKey(item: CategoryRankSeriesItem): string {
   return `${item.collection}_${item.genre}`;
 }
 
-function buildCategoryChart(all: CategoryRankSeriesItem[]): CategoryChartData {
+function buildCategoryChart(
+  all: CategoryRankSeriesItem[],
+  store: AppDetail["store"],
+  text: ReturnType<typeof useUiLanguage>["text"],
+): CategoryChartData {
   const series = all.slice(0, MAX_SERIES);
   const dates = new Set<string>();
   for (const item of series) {
@@ -75,7 +80,7 @@ function buildCategoryChart(all: CategoryRankSeriesItem[]): CategoryChartData {
   const config: ChartConfig = {};
   const seriesLabels: Record<string, string> = {};
   series.forEach((item, index) => {
-    const label = `${item.genreName} · ${item.collection}`;
+    const label = categoryChartLabel(item, store, text);
     config[seriesKey(item)] = { label, color: seriesColor(index) };
     seriesLabels[seriesKey(item)] = label;
   });
@@ -135,6 +140,7 @@ function HeaderStat({
   series: CategoryRankSeriesItem[];
   detail: AppDetail;
 }) {
+  const { text } = useUiLanguage();
   const headline = headlineSeries(series, detail.latestSnapshot?.price ?? null);
   if (!headline) return null;
   const href = headlineChartHref(headline, detail);
@@ -145,22 +151,10 @@ function HeaderStat({
         href={href}
         className="underline decoration-primary underline-offset-4 hover:decoration-2"
       >
-        {headline.current === null ? (
-          <span className="text-muted-foreground">
-            {notInChartLabel(headline)}
-          </span>
-        ) : (
-          <>
-            <span className="font-mono text-lg font-semibold numeric font-mono">
-              {`#${headline.current}`}
-            </span>{" "}
-            <span className="text-muted-foreground">
-              <UiText message="in {0}" values={[headline.genreName]} />
-            </span>
-          </>
-        )}{" "}
-        <span className="text-muted-foreground">
-          <UiText message="· {0} chart" values={[headline.collection]} />
+        <span>{categoryChartLabel(headline, detail.store, text)}</span>
+        <span aria-hidden> · </span>
+        <span className="numeric font-mono font-semibold">
+          {categoryRankLabel(headline, text)}
         </span>
       </Link>
     </p>
@@ -179,12 +173,12 @@ function CategoryRankBody({ id, range }: { id: string; range: RangePreset }) {
       <ChartNotice
         height={CHART_HEIGHT.tall}
         title={uiLabel("No category captures yet")}
-        body="Chart positions are captured by the daily pipeline."
+        body={uiLabel("Chart positions are captured by the daily pipeline.")}
       />
     );
   }
 
-  const chart = buildCategoryChart(data.series);
+  const chart = buildCategoryChart(data.series, detail.store, uiLabel);
 
   return (
     <div className="flex flex-col gap-4">

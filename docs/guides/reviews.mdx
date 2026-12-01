@@ -15,7 +15,7 @@ A reviewer on Google Play can edit a review after it was posted, and the store k
 
 A Google Play review can carry a star rating and no text. It is stored like any other review, shows as "No written review" on the reviews page, counts in the star filters and the negative review totals, and sends a `review.negative` alert that reads "no written review" when its rating is at or below `ALERT_REVIEW_SCORE_MAX`. A review whose text is only white space is shown the same way. It contributes nothing to the keyword ideas mined from review text.
 
-Review sync stays on the home market, like category ranks and the ratings history. See [Countries and markets](/concepts/countries).
+For how the dashboard separates storefronts, see [Countries and markets](/concepts/countries).
 
 Stored reviews are listed on the app's reviews page, filtered by star, version, period and reply state, sorted, searched, and exported to CSV. The period filter keeps the reviews written in the last 30, 90 or 180 days, the same windows as the ratings chart, so it answers what came in since a release. The version filter lists the newest version first and compares the numbers in each version, so `3.123.0` ranks above `3.95.0` and `450.0.0.24.77` above `6.12.2`. See [Export reviews to CSV](/guides/export-data#export-reviews-to-csv).
 
