@@ -48,7 +48,7 @@ import {
   VALUE_AXIS_PROPS,
 } from "@/components/charts/theme";
 
-const Y_TICKS = [1, 25, 50, 100, 150, 200];
+const Y_TICKS = [1, 25, 50, 100, 150, 200, 300, 400, 500];
 
 const ticksTo = (depth: number) => Y_TICKS.filter((tick) => tick <= depth);
 
@@ -56,6 +56,7 @@ interface CategoryChartData {
   rows: Array<Record<string, string | number | null>>;
   config: ChartConfig;
   seriesLabels: Record<string, string>;
+  observationDepths: Map<string, number>;
   keys: string[];
   totalSeries: number;
   depth: number;
@@ -85,11 +86,18 @@ function buildCategoryChart(
     seriesLabels[seriesKey(item)] = label;
   });
 
+  const observationDepths = new Map<string, number>();
   const rows = sortedDates.map((date) => {
     const row: Record<string, string | number | null> = { date };
     for (const item of series) {
       const point = item.points.find((candidate) => candidate.date === date);
-      row[seriesKey(item)] = point ? point.position : null;
+      const key = seriesKey(item);
+      row[key] = point?.position ?? null;
+      if (point)
+        observationDepths.set(
+          `${date}:${key}`,
+          point.depth ?? chartDepthOf([item]),
+        );
     }
     return row;
   });
@@ -98,6 +106,7 @@ function buildCategoryChart(
     rows,
     config,
     seriesLabels,
+    observationDepths,
     keys: series.map(seriesKey),
     totalSeries: all.length,
     depth: chartDepthOf(series),
@@ -120,12 +129,14 @@ function CategoryTooltip({
   const items = data.keys.map((key, index) => {
     const value = row[key];
     const position = typeof value === "number" ? value : null;
+    const depth = data.observationDepths.get(`${String(label)}:${key}`);
     return {
       key,
       index,
       color: data.config[key]?.color,
       label: data.config[key]?.label ?? key,
-      value: formatCategoryPosition(position),
+      value:
+        depth === undefined ? "—" : formatCategoryPosition(position, depth),
       sortBy: position ?? Infinity,
     };
   });

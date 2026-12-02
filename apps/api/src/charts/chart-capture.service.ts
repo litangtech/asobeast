@@ -150,13 +150,21 @@ export class ChartCaptureService {
     if (stored) return stored;
     await spend?.();
 
-    const depth = CHART_DEPTH[key.store];
     progress.reachedStore = true;
-    const items = await through(() =>
-      this.registry
-        .get(key.store)
-        .topCharts(key.collection, key.genre, depth, key.country),
-    );
+    const { items, depth } = await through(async () => {
+      const provider = this.registry.get(key.store);
+      if (provider.chartSnapshot) {
+        return provider.chartSnapshot(key.collection, key.genre, key.country);
+      }
+      const depth = CHART_DEPTH[key.store];
+      const items = await provider.topCharts(
+        key.collection,
+        key.genre,
+        depth,
+        key.country,
+      );
+      return { depth, items };
+    });
     if (items.length === 0) await this.admitEmpty(key, date, finalAttempt);
 
     try {

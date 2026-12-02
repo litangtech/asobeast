@@ -157,7 +157,7 @@ A confirmed alert carries `"confirmed": true`. A `rank.improved` or an entering 
 | `chart.left` | The app was in a chart at the previous check and is not in it today. |
 | `chart.milestone` | The app entered or left first place, the top 3 or the top 10 of a chart. One move reports one milestone, as `rank.milestone` does. |
 
-An app is in a chart when it sits within the depth the store answers: 100 on the App Store and 200 on Google Play. A move into a chart at position 7 fires `chart.entered` and `chart.milestone`, the second for entering the top 10, and the daily report shows both as one row. A move from 14 to 8 inside a chart fires `chart.milestone` alone.
+An app is in a chart when it appears in the capture. When the depth changes, an app appearing or disappearing beyond the other capture’s depth does not trigger a move alert. A move into a chart at position 7 fires `chart.entered` and `chart.milestone`, the second for entering the top 10, and the daily report shows both as one row. A move from 14 to 8 inside a chart fires `chart.milestone` alone.
 
 Three cases fire nothing. A chart for which the store listed no apps raises no event, because an empty answer does not show that the app left, and the next check compares with the check before that day. Competitor apps raise none, because the competitor report lists listing changes only and the chart page already marks them. An app that changes its price class or its category raises none either: the chart it leaves keeps its last check and the new chart starts with a first check.
 

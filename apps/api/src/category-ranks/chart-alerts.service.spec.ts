@@ -23,10 +23,12 @@ const checkAt = (position: number | null): ChartCheck => ({
 });
 
 const makeService = (
-  previous: { position: number | null } | null,
+  previous: { position: number | null; depth?: number } | null,
   emptyCaptureDays: Date[] = [],
 ) => {
-  const findFirst = jest.fn().mockResolvedValue(previous);
+  const findFirst = jest
+    .fn()
+    .mockResolvedValue(previous ? { depth: 100, ...previous } : null);
   const findMany = jest
     .fn()
     .mockResolvedValue(emptyCaptureDays.map((day) => ({ date: day })));
@@ -70,6 +72,16 @@ describe('ChartAlertsService', () => {
     });
   });
 
+  it('does not treat unequal capture depths as a chart entry or exit', async () => {
+    const wider = makeService({ position: null, depth: 100 });
+    await wider.service.dispatch({ ...checkAt(120), depth: 200 });
+    expect(wider.sent()).toEqual([]);
+
+    const narrower = makeService({ position: 120, depth: 200 });
+    await narrower.service.dispatch(checkAt(null));
+    expect(narrower.sent()).toEqual([]);
+  });
+
   it('raises only the milestone of a climb inside the chart', async () => {
     const { service, sent } = makeService({ position: 14 });
 
@@ -99,7 +111,7 @@ describe('ChartAlertsService', () => {
         date: { lt: date, notIn: [] },
       },
       orderBy: { date: 'desc' },
-      select: { position: true },
+      select: { position: true, depth: true },
     });
   });
 

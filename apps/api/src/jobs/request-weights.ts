@@ -12,7 +12,7 @@ export type DailyWork = (typeof DAILY_WORK)[number];
 export const APP_STORE_REQUESTS: Record<DailyWork, number> = {
   apps: 1,
   keywords: 1,
-  categories: 1,
+  categories: 2,
   reviews: 1,
 };
 

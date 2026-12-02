@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import * as appStore from '@perttu/app-store-scraper';
+import {
+  fetchExtendedAppleChart,
+  type ExtendedChartOptions,
+} from './app-store-extended-chart';
 import { parseReviewsFeed, reviewsFeedUrl } from './app-store-reviews-feed';
 import { egressFetch } from './egress/egress';
 import { Abortable } from './store-deadline';
@@ -112,6 +116,9 @@ export interface AppStoreLib {
     } & Abortable,
   ): Promise<AppStoreSearchResult[]>;
   list(options: AppStoreListOptions): Promise<AppStoreListResult[]>;
+  extendedList?(
+    options: ExtendedChartOptions,
+  ): Promise<{ depth: number; entries: AppStoreListResult[] }>;
   reviews(
     options: {
       id: number;
@@ -234,6 +241,7 @@ export const appStoreLib: AppStoreLib = {
     scrape(options, (listOptions) =>
       appStore.list(listOptions as Parameters<typeof appStore.list>[0]),
     ),
+  extendedList: (options) => fetchExtendedAppleChart(options, fetchText),
   reviews: async ({ id, country, page, signal }) =>
     parseReviewsFeed(
       JSON.parse(

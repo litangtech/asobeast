@@ -17,7 +17,7 @@ In the home storefront, the daily run captures the free, paid and grossing chart
 | Genre | The store category the chart belongs to |
 | Date | The UTC date of the observation |
 
-On the app overview, **Category ranks by market** compares the latest position in the app's primary category for each tracked storefront. The daily run captures the free or paid chart that matches the app's price in that storefront, using its latest listing to choose a category. Each position links to the dated capture behind it. A market waiting for a capture reads **Not captured yet**. A nonempty capture that does not contain the app shows its depth, such as `>100`. See [Countries and markets](/concepts/countries).
+On the app overview, **Category ranks by market** compares the latest position in the app's primary category for each tracked storefront. The daily run captures the free or paid chart that matches the app's price in that storefront and the grossing chart, using its latest listing to choose a category. Each position links to the dated capture behind it. A market waiting for a capture reads **Not captured yet**. A nonempty capture that does not contain the app shows its depth, such as `>100`. See [Countries and markets](/concepts/countries).
 
 The headline on the overview card links to the chart it was read from, so you can read every app in that chart. See [Read top charts](/guides/top-charts).
 
@@ -25,7 +25,7 @@ The headline on the overview card links to the chart it was read from, so you ca
 
 Chart positions use the same convention as keyword positions: 1 based, with an absent position meaning the app was not found within the captured chart depth rather than zero. See [Positions and rank depth](/concepts/positions).
 
-The App Store chart feed answers 100 positions and Google Play answers 200, so the captured depth is 100 for an App Store chart and 200 for a Google Play chart. An App Store app outside its chart reads `Not in top 100`.
+The depth is recorded for each capture. An app outside a capture of depth 200 reads `Not in top 200`. See [Read top charts](/guides/top-charts) for the sources and depths.
 
 The overview card headlines the chart the app competes in: the paid chart for an app whose latest snapshot has a price above zero, the free chart otherwise. The headline names the chart it read, as in `Games paid chart · #2`. When that chart was captured but the app is outside it, the headline reads the grossing chart if the app ranks there and says so. When the app's own chart has no capture on the latest capture date, for example just after a price change, it reads the grossing chart too. Only series captured on that latest date are read, so an older position on the app's own chart never stands in for the current one. The overall chart is read only when no genre chart exists. The legend and the tooltip keep listing every series the chart captured.
 
@@ -35,7 +35,7 @@ Chart moves can also reach you as alerts. See [Chart moves](/guides/alerts#chart
 
 ## What does it cost?
 
-The daily run can need six home storefront charts and one primary category chart per additional storefront. Each distinct chart needs one store request per day and the same capture serves every app and workspace in that chart. See [Read top charts](/guides/top-charts) for the whole chart behind a position and [The daily pipeline and rate limits](/concepts/pipeline) for the budget.
+The daily run can need six home storefront charts and two category charts per additional storefront. Each distinct chart needs one store request per day and the same capture serves every app and workspace in that chart. See [Read top charts](/guides/top-charts) for the whole chart behind a position and [The daily pipeline and rate limits](/concepts/pipeline) for the budget.
 
 Category jobs remain the smallest slice of the daily budget, and the budget card in settings, shown to the platform operator, reports the real number. See [The daily pipeline and rate limits](/concepts/pipeline).
 
@@ -48,7 +48,7 @@ Category jobs remain the smallest slice of the daily budget, and the budget card
 - **No chart position at all.** The app is outside the captured chart depth for that category, which is common outside the top categories.
 - **The app appears on the grossing chart but not the free chart.** A paid app is charted against paid and grossing, not free.
 - **A gap in the history.** The daily job for that date failed and its retries were exhausted. Check the queue dashboard at `/admin/queues`.
-- **A free game has no overall free position.** On the App Store the free overall chart holds no games, so the position reads `Not in top 100`. Read the grossing overall chart or the game genre chart. See [Read top charts](/guides/top-charts#why-does-the-app-store-overall-chart-differ-by-kind).
+- **A free game has no overall free position.** On the App Store the free overall chart holds no games, so the position is outside the captured depth. Read the grossing overall chart or the game genre chart. See [Read top charts](/guides/top-charts#why-does-the-app-store-overall-chart-differ-by-kind).
 
 ## Related
 

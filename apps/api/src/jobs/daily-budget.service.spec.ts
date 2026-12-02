@@ -107,13 +107,13 @@ describe('DailyBudgetService', () => {
       keywords: 2,
       categories: 2,
       reviews: 1,
-      total: 21,
+      total: 22,
       capacityPerDay: 25 * 60 * 24,
     });
     expect(budget.stores).toEqual([
       expect.objectContaining({
         store: 'APP_STORE',
-        total: 4,
+        total: 5,
         marketListings: 0,
       }),
       expect.objectContaining({
@@ -199,7 +199,7 @@ describe('DailyBudgetService', () => {
         store: 'APP_STORE',
         apps: 2,
         marketListings: 1,
-        total: 5,
+        total: 6,
       }),
       expect.objectContaining({ store: 'GOOGLE_PLAY', total: 17 }),
     ]);

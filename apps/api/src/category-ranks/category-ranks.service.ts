@@ -230,7 +230,11 @@ export class CategoryRanksService {
         };
         groups.set(key, item);
       }
-      item.points.push({ date: toDateKey(rank.date), position: rank.position });
+      item.points.push({
+        date: toDateKey(rank.date),
+        position: rank.position,
+        depth: rank.depth,
+      });
       item.current = rank.position;
       item.depth = rank.depth;
     }

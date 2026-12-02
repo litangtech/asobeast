@@ -3,6 +3,8 @@ import {
   chartGenreName,
   isChartGenre,
   OVERALL_GENRE,
+  type CategoryCollection,
+  type MarketCategoryCapture,
   type MarketCategoryRank,
   type MarketCategoryRanks,
   type Store,
@@ -45,17 +47,15 @@ export class MarketCategoryRanksService {
         const app = byId.get(id);
         if (!app || country === app.country) return null;
         const chart = await this.primaryChart(app, country);
-        return chart
-          ? {
-              country,
-              store: app.store,
-              collection: chart.collection,
-              genre: chart.genre,
-            }
-          : null;
+        if (!chart) return null;
+        const base = { country, store: app.store, genre: chart.genre };
+        return [
+          { ...base, collection: chart.collection },
+          { ...base, collection: 'grossing' as const },
+        ];
       }),
     );
-    return buckets.filter((bucket) => bucket !== null);
+    return buckets.flatMap((bucket) => bucket ?? []);
   }
 
   async latest(appId: string): Promise<MarketCategoryRanks> {
@@ -95,13 +95,21 @@ export class MarketCategoryRanksService {
     const chart = await this.primaryChart(app, country);
     if (!chart) return { country, chart: null, capture: null };
 
+    const [capture, grossing] = await Promise.all([
+      this.latestCapture(app, country, chart.genre, chart.collection),
+      this.latestCapture(app, country, chart.genre, 'grossing'),
+    ]);
+    return { country, chart, capture, grossing };
+  }
+
+  private async latestCapture(
+    app: ListedApp & { storeAppId: string },
+    country: string,
+    genre: string,
+    collection: CategoryCollection,
+  ): Promise<MarketCategoryCapture | null> {
     const row = await this.prisma.chartCapture.findFirst({
-      where: chartKeyOf({
-        store: app.store,
-        country,
-        collection: chart.collection,
-        genre: chart.genre,
-      }),
+      where: chartKeyOf({ store: app.store, country, collection, genre }),
       orderBy: { date: 'desc' },
       select: {
         date: true,
@@ -114,18 +122,14 @@ export class MarketCategoryRanksService {
         _count: { select: { entries: true } },
       },
     });
-    return {
-      country,
-      chart,
-      capture: row
-        ? {
-            date: toDateKey(row.date),
-            position: row.entries[0]?.position ?? null,
-            depth: row.depth,
-            listsNoApps: row._count.entries === 0,
-          }
-        : null,
-    };
+    return row
+      ? {
+          date: toDateKey(row.date),
+          position: row.entries[0]?.position ?? null,
+          depth: row.depth,
+          listsNoApps: row._count.entries === 0,
+        }
+      : null;
   }
 
   private async primaryChart(

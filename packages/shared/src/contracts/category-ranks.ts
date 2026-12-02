@@ -5,6 +5,7 @@ export const OVERALL_GENRE = 'overall';
 
 export interface CategoryRankPoint {
   date: string;
+  depth?: number;
   position: number | null;
 }
 
@@ -21,6 +22,13 @@ export interface CategoryRankSeries {
   series: CategoryRankSeriesItem[];
 }
 
+export interface MarketCategoryCapture {
+  date: string;
+  position: number | null;
+  depth: number;
+  listsNoApps: boolean;
+}
+
 export interface MarketCategoryRank {
   country: string;
   chart: {
@@ -28,12 +36,8 @@ export interface MarketCategoryRank {
     genre: string;
     genreName: string;
   } | null;
-  capture: {
-    date: string;
-    position: number | null;
-    depth: number;
-    listsNoApps: boolean;
-  } | null;
+  capture: MarketCategoryCapture | null;
+  grossing?: MarketCategoryCapture | null;
 }
 
 export interface MarketCategoryRanks {

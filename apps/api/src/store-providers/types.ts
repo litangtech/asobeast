@@ -52,6 +52,11 @@ export interface ChartItem {
   free?: boolean;
 }
 
+export interface ChartSnapshot {
+  items: ChartItem[];
+  depth: number;
+}
+
 export interface ReviewResult {
   reviewId: string;
   userName?: string;
@@ -80,6 +85,11 @@ export interface StoreProvider {
     num: number,
     country: string,
   ): Promise<ChartItem[]>;
+  chartSnapshot?(
+    collection: CategoryCollection,
+    genre: string,
+    country: string,
+  ): Promise<ChartSnapshot>;
   reviews(
     storeAppId: string,
     country: string,

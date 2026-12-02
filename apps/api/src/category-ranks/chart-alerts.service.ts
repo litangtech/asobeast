@@ -35,6 +35,10 @@ export class ChartAlertsService {
   private async raise(check: ChartCheck): Promise<void> {
     const previous = await this.previousCheck(check);
     if (!previous) return;
+    if (previous.position === null && (check.position ?? 0) > previous.depth)
+      return;
+    if (check.position === null && (previous.position ?? 0) > check.depth)
+      return;
     const payloads = chartMovePayloads({
       occurredAt: new Date().toISOString(),
       app: check.app,
@@ -51,7 +55,7 @@ export class ChartAlertsService {
 
   private async previousCheck(
     check: ChartCheck,
-  ): Promise<{ position: number | null } | null> {
+  ): Promise<{ position: number | null; depth: number } | null> {
     const { store, country, collection, genre, device } = check.chart;
     const emptyCaptures = await this.prisma.chartCapture.findMany({
       where: {
@@ -76,7 +80,7 @@ export class ChartAlertsService {
         },
       },
       orderBy: { date: 'desc' },
-      select: { position: true },
+      select: { position: true, depth: true },
     });
   }
 }

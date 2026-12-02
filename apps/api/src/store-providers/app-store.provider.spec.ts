@@ -51,6 +51,24 @@ describe('AppStoreProvider', () => {
     });
   });
 
+  it('records the RSS depth after a failed extended chart read', async () => {
+    const list = jest.fn().mockResolvedValue([{ id: 123, title: 'From RSS' }]);
+    const extendedList = jest
+      .fn()
+      .mockRejectedValue(new Error('not available'));
+    const provider = new AppStoreProvider(makeLib({ list, extendedList }));
+
+    await expect(provider.chartSnapshot('free', '6015', 'jp')).resolves.toEqual(
+      {
+        depth: 100,
+        items: [{ storeAppId: '123', title: 'From RSS' }],
+      },
+    );
+    expect(list).toHaveBeenCalledWith(
+      expect.objectContaining({ num: 100, country: 'jp' }),
+    );
+  });
+
   const IPAD_ONLY_DEVICES = [
     'iPadAir-iPadAir',
     'iPadProCellular-iPadProCellular',

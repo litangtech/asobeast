@@ -30,6 +30,19 @@ describe('movementOf', () => {
     ]);
   });
 
+  it('only labels a new entry if the earlier capture could see that rank', () => {
+    const rows = movementOf([listing('a', 120), listing('b', 95)], [], 100);
+    expect(rows.map(({ movement }) => movement)).toEqual(['none', 'new']);
+    const trending = trendingOf(
+      [],
+      [listing('a', 120), listing('b', 95)],
+      10,
+      100,
+      200,
+    );
+    expect(trending.exits.map(({ storeAppId }) => storeAppId)).toEqual(['b']);
+  });
+
   it('marks every row none without a comparison', () => {
     expect(movementOf([listing('a', 1)], null)).toEqual([
       { ...listing('a', 1), previous: null, delta: null, movement: 'none' },

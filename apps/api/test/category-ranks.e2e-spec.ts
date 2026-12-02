@@ -175,6 +175,24 @@ describe('CategoryRanksController (e2e)', () => {
       },
     });
 
+    await prisma.chartCapture.upsert({
+      where: {
+        store_country_collection_genre_device_date: {
+          ...key,
+          country: 'jp',
+          collection: 'grossing',
+        },
+      },
+      create: {
+        ...key,
+        collection: 'grossing',
+        country: 'jp',
+        depth: 200,
+        entries: { create: { position: 128, storeAppId, title: 'Japan' } },
+      },
+      update: {},
+    });
+
     const response = await api
       .get(`/apps/${id}/category-ranks/markets`)
       .expect(200);
@@ -194,6 +212,7 @@ describe('CategoryRanksController (e2e)', () => {
         country: 'jp',
         chart: { collection: 'free', genre: '6015' },
         capture: { position: null, depth: 100, listsNoApps: false },
+        grossing: { position: 128, depth: 200 },
       },
       { country: 'tw', chart: null, capture: null },
     ]);
@@ -205,7 +224,9 @@ describe('CategoryRanksController (e2e)', () => {
     );
     expect(scheduled).toEqual([
       { store, country: 'jp', collection: 'free', genre: '6015' },
+      { store, country: 'jp', collection: 'grossing', genre: '6015' },
       { store, country: 'au', collection: 'paid', genre: '6007' },
+      { store, country: 'au', collection: 'grossing', genre: '6007' },
     ]);
   });
 

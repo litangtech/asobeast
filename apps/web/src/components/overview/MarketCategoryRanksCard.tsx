@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   chartTablePath,
   defaultChartDevice,
+  type CategoryCollection,
+  type MarketCategoryCapture,
   type MarketCategoryRank,
   type Store,
 } from "@asobeast/shared";
@@ -26,8 +28,18 @@ import {
 import { marketCategoryRanksOptions } from "@/lib/queries";
 import { categoryChartLabel } from "./category-headline";
 
-function Position({ row, store }: { row: MarketCategoryRank; store: Store }) {
-  const { chart, capture, country } = row;
+function Position({
+  row,
+  store,
+  collection,
+  capture,
+}: {
+  row: MarketCategoryRank;
+  store: Store;
+  collection?: CategoryCollection;
+  capture?: MarketCategoryCapture | null;
+}) {
+  const { chart, country } = row;
   if (!chart || !capture) return <UiText message="Not captured yet" />;
   if (capture.listsNoApps) return <UiText message="No apps in this chart" />;
   const href = chartTablePath(
@@ -35,7 +47,7 @@ function Position({ row, store }: { row: MarketCategoryRank; store: Store }) {
       store,
       country,
       genre: chart.genre,
-      collection: chart.collection,
+      collection: collection ?? chart.collection,
       device: defaultChartDevice(store),
     },
     { date: capture.date },
@@ -80,6 +92,9 @@ function MarketTable({
             <UiText message="Position" />
           </TableHead>
           <TableHead scope="col" className="text-right">
+            <UiText message="Grossing chart" />
+          </TableHead>
+          <TableHead scope="col" className="text-right">
             <UiText message="Captured" />
           </TableHead>
         </TableRow>
@@ -102,7 +117,23 @@ function MarketTable({
               </span>
             </TableCell>
             <TableCell className="text-right">
-              <Position row={row} store={store} />
+              <Position row={row} store={store} capture={row.capture} />
+            </TableCell>
+            <TableCell className="text-right">
+              <Position
+                row={row}
+                store={store}
+                collection="grossing"
+                capture={row.grossing}
+              />
+              {row.grossing && row.grossing.date !== row.capture?.date ? (
+                <time
+                  className="block text-caption text-muted-foreground"
+                  dateTime={row.grossing.date}
+                >
+                  {row.grossing.date}
+                </time>
+              ) : null}
             </TableCell>
             <TableCell className="numeric text-right text-muted-foreground">
               {row.capture ? (

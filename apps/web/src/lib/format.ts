@@ -217,8 +217,11 @@ export function formatRelativeTime(value: string, now: number): string {
   return relativeTimeFormatter.format(Math.round(diff / 1000), "second");
 }
 
-export function formatCategoryPosition(value: number | null): string {
-  return formatRankPosition(value);
+export function formatCategoryPosition(
+  value: number | null,
+  depth?: number,
+): string {
+  return formatRankPosition(value, depth);
 }
 
 export function storeLabel(store: Store): string {

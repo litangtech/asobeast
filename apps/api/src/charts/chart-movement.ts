@@ -33,6 +33,7 @@ function movementKind(delta: number | null): ChartMovement {
 export function movementOf<T extends ChartRow>(
   current: T[],
   previous: ChartRow[] | null,
+  previousDepth = Infinity,
 ): MovedRow<T>[] {
   if (previous === null) {
     return current.map((row) => ({
@@ -46,7 +47,15 @@ export function movementOf<T extends ChartRow>(
   return current.map((row) => {
     const prior = before.get(row.storeAppId) ?? null;
     const delta = prior === null ? null : row.position - prior;
-    return { ...row, previous: prior, delta, movement: movementKind(delta) };
+    return {
+      ...row,
+      previous: prior,
+      delta,
+      movement:
+        prior === null && row.position > previousDepth
+          ? 'none'
+          : movementKind(delta),
+    };
   });
 }
 
@@ -83,11 +92,13 @@ export function trendingOf(
   current: ChartListing[],
   previous: ChartListing[] | null,
   limit: number,
+  currentDepth = Infinity,
+  previousDepth = Infinity,
 ): ChartTrending {
   if (previous === null) {
     return { climbers: [], fallers: [], entries: [], exits: [] };
   }
-  const moved = movementOf(current, previous);
+  const moved = movementOf(current, previous, previousDepth);
   const present = new Set(current.map((row) => row.storeAppId));
   const climbers = withMovement(moved, 'up').sort(
     (a, b) => (a.delta ?? 0) - (b.delta ?? 0) || byPosition(a, b),
@@ -97,7 +108,9 @@ export function trendingOf(
   );
   const entries = withMovement(moved, 'new').sort(byPosition);
   const exits = previous
-    .filter((row) => !present.has(row.storeAppId))
+    .filter(
+      (row) => !present.has(row.storeAppId) && row.position <= currentDepth,
+    )
     .sort(byPosition)
     .map((row) =>
       moverOf(row, { position: null, previous: row.position, delta: null }),

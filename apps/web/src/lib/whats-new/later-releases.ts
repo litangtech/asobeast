@@ -8,6 +8,11 @@ export const LATER_RELEASES: readonly Release[] = [
     summary: "Choose English or Simplified Chinese in Settings.",
     changes: [
       {
+        kind: "improved",
+        title: "Deeper App Store charts",
+        text: "See up to 200 places on iPhone charts, including grossing ranks by market on your app overview.",
+      },
+      {
         kind: "new",
         title: "Category ranks by market",
         text: "See where your app ranks in its category across the markets you track, directly on the app overview.",

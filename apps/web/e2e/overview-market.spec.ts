@@ -33,6 +33,10 @@ test("shows the primary category rank and chart depth side by side", async ({
     "href",
     /country=pl/,
   );
+  await expect(abroad.getByRole("link", { name: "#128" })).toHaveAttribute(
+    "href",
+    /country=pl.*collection=grossing/,
+  );
   await expect(ranks.getByRole("row", { name: /Japan/ })).toContainText(
     "Not captured yet",
   );

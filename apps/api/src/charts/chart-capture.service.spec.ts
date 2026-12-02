@@ -71,6 +71,30 @@ describe('ChartCaptureService.captureToday', () => {
 
   afterEach(() => jest.useRealTimers());
 
+  it('stores the depth returned by the source', async () => {
+    const { service, registry, prisma } = build();
+    const chartSnapshot = jest.fn().mockResolvedValue({
+      depth: 200,
+      items: [{ storeAppId: '123', title: 'Apple chart listing' }],
+    });
+    const topCharts = jest.fn();
+    registry.get.mockReturnValue({ topCharts, chartSnapshot });
+    await service.captureToday(KEY);
+    expect(prisma.chartCapture.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          depth: 200,
+          entries: {
+            create: [
+              { position: 1, storeAppId: '123', title: 'Apple chart listing' },
+            ],
+          },
+        }) as object,
+      }),
+    );
+    expect(topCharts).not.toHaveBeenCalled();
+  });
+
   it("answers today's capture without a store call", async () => {
     const { service, topCharts, prisma } = build([], STORED);
 

@@ -8,7 +8,7 @@ import {
 
 describe('request weights', () => {
   it('charges one request for every apple job, which fetches once', () => {
-    expect(Object.values(APP_STORE_REQUESTS)).toEqual([1, 1, 1, 1]);
+    expect(Object.values(APP_STORE_REQUESTS)).toEqual([1, 1, 2, 1]);
   });
 
   it('charges a play search for the pages it walks to reach the depth', () => {

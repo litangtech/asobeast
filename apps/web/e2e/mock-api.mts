@@ -4474,6 +4474,12 @@ const routes: Route[] = [
           depth: 100,
           listsNoApps: false,
         },
+        grossing: {
+          date: "2026-11-30",
+          position: 128,
+          depth: 200,
+          listsNoApps: false,
+        },
       },
       { country: "jp", chart: null, capture: null },
     ],

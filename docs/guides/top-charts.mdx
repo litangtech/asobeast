@@ -21,7 +21,7 @@ A chart is one store, one storefront, one category, one kind and one device.
 | Kind | Free, paid or grossing |
 | Device | iPhone on the App Store. Google Play charts have no device, and iPad charts are not captured yet. The device control appears once a store charts more than one device |
 
-The App Store chart feed answers 100 apps and Google Play answers 200, so a chart ends there. An app outside that depth is not in the chart, the same rule [category ranks](/guides/category-ranks) follow.
+App Store iPhone captures use Apple’s extended chart when available, currently up to 200 positions. Apple RSS captures cover up to 100. Google Play charts cover up to 200. The depth saved with a capture determines how far it can verify a position. See [Follow category ranks](/guides/category-ranks).
 
 Each row keeps the title, developer and icon its storefront showed on that day, so an older capture reads the way the chart looked then.
 
@@ -96,7 +96,7 @@ A refused capture or follow costs nothing. See [Rate limits](/api-reference/rate
 - **A day has no capture.** Nothing asked for that category that day: no app of yours sat in it and nobody followed it, or the run shed category work under pressure. Follow the category so the daily run keeps it.
 - **A column says the store listed no apps.** The store answered and the chart had no rows that day. A category can have free apps and no paid ones, so open another kind or another day. **Capture today** cannot fill a day that is already captured, and on a chart not yet known to be empty it reports the empty answer without storing it until the daily run has confirmed it.
 - **Only the first 25 rows show in a column.** A column lists the top 25. Open the table for the rest of the chart.
-- **An app you expected is missing.** It is outside the depth the store answers: 100 on the App Store, 200 on Google Play.
+- **An app you expected is missing.** Check the depth shown for that capture. Positions outside it are unknown.
 - **A category is missing from the list.** The list follows the categories Apple and Google Play chart today. Kids is an age band on the App Store, not a chart.
 - **A game is missing from the free overall chart.** The App Store free overall chart holds no games. Open the Games category instead. See [Why does the App Store overall chart differ by kind?](#why-does-the-app-store-overall-chart-differ-by-kind).
 

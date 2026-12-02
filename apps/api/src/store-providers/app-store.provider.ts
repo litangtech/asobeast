@@ -13,6 +13,7 @@ import {
   APP_STORE_LIB,
   AppStoreAppResult,
   AppStoreLib,
+  AppStoreListResult,
   AppStoreReviewResult,
   AppStoreSearchResult,
   isMissingApp,
@@ -24,6 +25,7 @@ import { ownSubtitle } from './own-subtitle';
 import { Abortable, pause, storeDeadline } from './store-deadline';
 import {
   ChartItem,
+  ChartSnapshot,
   NormalizedApp,
   ReviewResult,
   SearchItem,
@@ -33,12 +35,24 @@ import {
 import { toChartItem } from './chart-item';
 
 const RETRY_DELAYS_MS = [2000, 5000];
+const EXTENDED_CHART_TIMEOUT_MS = 10_000;
 
 const COLLECTION_CONSTANTS: Record<CategoryCollection, string> = {
   free: 'topfreeapplications',
   paid: 'toppaidapplications',
   grossing: 'topgrossingapplications',
 };
+
+function normalizeChartItem(item: AppStoreListResult): ChartItem {
+  return toChartItem({
+    storeAppId: String(item.id),
+    title: item.title,
+    developer: item.developer,
+    iconUrl: item.icon,
+    genreId: item.genreId,
+    free: item.free,
+  });
+}
 
 interface SubtitleRead {
   subtitle?: string;
@@ -117,16 +131,43 @@ export class AppStoreProvider implements StoreProvider {
         ...deadline,
       }),
     );
-    return results.map((item) =>
-      toChartItem({
-        storeAppId: String(item.id),
-        title: item.title,
-        developer: item.developer,
-        iconUrl: item.icon,
-        genreId: item.genreId,
-        free: item.free,
-      }),
-    );
+    return results.map(normalizeChartItem);
+  }
+
+  async chartSnapshot(
+    collection: CategoryCollection,
+    genre: string,
+    country: string,
+  ): Promise<ChartSnapshot> {
+    const deadline = storeDeadline();
+    if (this.lib.extendedList) {
+      try {
+        const timeout = AbortSignal.timeout(EXTENDED_CHART_TIMEOUT_MS);
+        const signal = deadline.signal
+          ? AbortSignal.any([deadline.signal, timeout])
+          : timeout;
+        const capture = await this.lib.extendedList({
+          collection,
+          genre,
+          country,
+          signal,
+        });
+        return {
+          items: capture.entries.map(normalizeChartItem),
+          depth: capture.depth,
+        };
+      } catch {
+        deadline.signal?.throwIfAborted();
+        this.logger.warn(
+          `Extended App Store chart unavailable for ${country}/${genre}/${collection}, using RSS`,
+        );
+      }
+    }
+    const depth = CHART_DEPTH.APP_STORE;
+    return {
+      items: await this.topCharts(collection, genre, depth, country),
+      depth,
+    };
   }
 
   async reviews(
