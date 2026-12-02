@@ -11,11 +11,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/info-tip";
 import { gapHeadline, headlineLink, headlineText } from "@/lib/gap-headline";
-import {
-  appDetailOptions,
-  competitorAnalysisOptions,
-  competitorsOptions,
-} from "@/lib/queries";
+import { competitorAnalysisOptions, competitorsOptions } from "@/lib/queries";
 import { GapHeadlineSkeleton } from "./skeletons";
 
 function GapHeadlineBody({ id, home }: { id: string; home: string }) {
@@ -56,16 +52,14 @@ function GapHeadlineBody({ id, home }: { id: string; home: string }) {
   );
 }
 
-export function GapHeadlineCard({ id }: { id: string }) {
+export function GapHeadlineCard({ id, home }: { id: string; home: string }) {
   const { text: uiLabel } = useUiLanguage();
-  const { data: app } = useQuery(appDetailOptions(id));
-  if (app === undefined || app.isCompetitor) return null;
   return (
     <section aria-label={uiLabel("Gaps against your competitors")}>
       <Card className="py-4">
         <CardContent className="flex min-h-9 items-center gap-2">
           <div className="min-w-0 flex-1">
-            <GapHeadlineBody id={id} home={app.country} />
+            <GapHeadlineBody id={id} home={home} />
           </div>
           <InfoTip
             label={uiLabel("About the gap line")}

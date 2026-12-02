@@ -1,16 +1,22 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import {
   chartGenreName,
   isChartGenre,
   OVERALL_GENRE,
-  type CategoryCollection,
+  type ChartKey,
   type MarketCategoryCapture,
   type MarketCategoryRank,
   type MarketCategoryRanks,
   type Store,
 } from '@asobeast/shared';
 import { toDateKey } from '../analytics/analytics.support';
-import { listingIn, NEWEST_FIRST } from '../apps/listing';
+import {
+  HOME_LISTING,
+  listingIn,
+  listingMarket,
+  NEWEST_FIRST,
+} from '../apps/listing';
 import { chartKeyOf } from '../charts/chart-key';
 import type { MarketListingTarget } from '../jobs/daily-targets.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -26,6 +32,31 @@ interface ListedApp {
   country: string;
   store: Store;
   unlistedMarkets: string[];
+}
+
+type MarketChart = NonNullable<MarketCategoryRank['chart']>;
+
+const captureKey = ({
+  country,
+  collection,
+  genre,
+}: {
+  country: string;
+  collection: string;
+  genre: string;
+}) => `${country}:${collection}:${genre}`;
+
+function chartOf(store: Store, raw: Prisma.JsonValue): MarketChart | null {
+  const genre = primaryGenreKey(store, raw);
+  if (!genre || genre === OVERALL_GENRE || !isChartGenre(store, genre)) {
+    return null;
+  }
+  return {
+    collection: isPaid(raw) ? 'paid' : 'free',
+    genre,
+    genreName:
+      chartGenreName(store, genre) ?? primaryGenreName(store, raw) ?? genre,
+  };
 }
 
 @Injectable()
@@ -80,56 +111,123 @@ export class MarketCategoryRanksService {
       ...app.ratingGrowthMarkets.map(({ country }) => country),
     ]);
     others.delete(app.country);
-    const markets = await Promise.all(
-      [app.country, ...Array.from(others).sort()].map((country) =>
-        this.latestIn(app, country),
-      ),
+    const countries = [app.country, ...Array.from(others).sort()];
+    const charts = await this.listedCharts(app, countries);
+    const keys = countries.flatMap((country) => {
+      const chart = charts.get(country);
+      if (!chart) return [];
+      const base = { store: app.store, country, genre: chart.genre };
+      return [
+        chartKeyOf({ ...base, collection: chart.collection }),
+        chartKeyOf({ ...base, collection: 'grossing' }),
+      ];
+    });
+    const captures = await this.latestCaptures(keys, app.storeAppId);
+    return {
+      markets: countries.map((country) => {
+        const chart = charts.get(country);
+        if (!chart) return { country, chart: null, capture: null };
+        const base = { country, genre: chart.genre };
+        return {
+          country,
+          chart,
+          capture:
+            captures.get(
+              captureKey({ ...base, collection: chart.collection }),
+            ) ?? null,
+          grossing:
+            captures.get(captureKey({ ...base, collection: 'grossing' })) ??
+            null,
+        };
+      }),
+    };
+  }
+
+  private async listedCharts(
+    app: ListedApp,
+    countries: readonly string[],
+  ): Promise<Map<string, MarketChart>> {
+    const listed = countries.filter(
+      (country) => !app.unlistedMarkets.includes(country),
     );
-    return { markets };
+    if (listed.length === 0) return new Map();
+    const newest = await this.prisma.appSnapshot.groupBy({
+      by: ['country'],
+      where: {
+        appId: app.id,
+        OR: listed.map((country) => listingIn(app.country, country)),
+      },
+      _max: { capturedAt: true },
+    });
+    if (newest.length === 0) return new Map();
+    const snapshots = await this.prisma.appSnapshot.findMany({
+      where: {
+        appId: app.id,
+        localization: HOME_LISTING.localization,
+        OR: newest.flatMap(({ country, _max }) =>
+          _max.capturedAt ? [{ country, capturedAt: _max.capturedAt }] : [],
+        ),
+      },
+      orderBy: { id: 'desc' },
+      select: { country: true, raw: true },
+    });
+    const charts = new Map<string, MarketChart>();
+    const seen = new Set<string>();
+    for (const { country, raw } of snapshots) {
+      const market = listingMarket(app.country, country);
+      if (seen.has(market)) continue;
+      seen.add(market);
+      const chart = chartOf(app.store, raw);
+      if (chart) charts.set(market, chart);
+    }
+    return charts;
   }
 
-  private async latestIn(
-    app: ListedApp & { storeAppId: string },
-    country: string,
-  ): Promise<MarketCategoryRank> {
-    const chart = await this.primaryChart(app, country);
-    if (!chart) return { country, chart: null, capture: null };
-
-    const [capture, grossing] = await Promise.all([
-      this.latestCapture(app, country, chart.genre, chart.collection),
-      this.latestCapture(app, country, chart.genre, 'grossing'),
-    ]);
-    return { country, chart, capture, grossing };
-  }
-
-  private async latestCapture(
-    app: ListedApp & { storeAppId: string },
-    country: string,
-    genre: string,
-    collection: CategoryCollection,
-  ): Promise<MarketCategoryCapture | null> {
-    const row = await this.prisma.chartCapture.findFirst({
-      where: chartKeyOf({ store: app.store, country, collection, genre }),
-      orderBy: { date: 'desc' },
+  private async latestCaptures(
+    keys: ChartKey[],
+    storeAppId: string,
+  ): Promise<Map<string, MarketCategoryCapture>> {
+    if (keys.length === 0) return new Map();
+    const newest = await this.prisma.chartCapture.groupBy({
+      by: ['store', 'country', 'genre', 'collection', 'device'],
+      where: { OR: keys },
+      _max: { date: true },
+    });
+    if (newest.length === 0) return new Map();
+    const rows = await this.prisma.chartCapture.findMany({
+      where: {
+        OR: newest.flatMap(({ _max, ...key }) =>
+          _max.date ? [{ ...key, date: _max.date }] : [],
+        ),
+      },
       select: {
+        store: true,
+        country: true,
+        genre: true,
+        collection: true,
+        device: true,
         date: true,
         depth: true,
         entries: {
-          where: { storeAppId: app.storeAppId },
+          where: { storeAppId },
+          orderBy: { position: 'asc' },
           take: 1,
           select: { position: true },
         },
         _count: { select: { entries: true } },
       },
     });
-    return row
-      ? {
+    return new Map(
+      rows.map((row) => [
+        captureKey(row),
+        {
           date: toDateKey(row.date),
           position: row.entries[0]?.position ?? null,
           depth: row.depth,
           listsNoApps: row._count.entries === 0,
-        }
-      : null;
+        },
+      ]),
+    );
   }
 
   private async primaryChart(
@@ -142,17 +240,6 @@ export class MarketCategoryRanksService {
       orderBy: NEWEST_FIRST,
       select: { raw: true },
     });
-    if (!snapshot) return null;
-    const genre = primaryGenreKey(app.store, snapshot.raw);
-    if (!genre || genre === OVERALL_GENRE || !isChartGenre(app.store, genre))
-      return null;
-    return {
-      collection: isPaid(snapshot.raw) ? 'paid' : 'free',
-      genre,
-      genreName:
-        chartGenreName(app.store, genre) ??
-        primaryGenreName(app.store, snapshot.raw) ??
-        genre,
-    };
+    return snapshot ? chartOf(app.store, snapshot.raw) : null;
   }
 }

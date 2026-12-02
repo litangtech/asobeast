@@ -46,7 +46,6 @@ import {
   firstRunOptions,
   funnelOptions,
   listingMarketsOptions,
-  marketCategoryRanksOptions,
   rankDistributionHistoryOptions,
   storeConnectionsOptions,
   visibilityOptions,
@@ -76,6 +75,7 @@ export default async function AppOverviewPage({
   );
 
   const queryClient = getQueryClient();
+  void queryClient.prefetchQuery(storeConnectionsOptions);
   void queryClient.prefetchQuery(
     categoryRanksOptions(id, presetToRange(categoryRange)),
   );
@@ -103,11 +103,9 @@ export default async function AppOverviewPage({
   const [app, markets] = await Promise.all([
     queryClient.fetchQuery(appDetailOptions(id)),
     listingMarkets,
-    queryClient.prefetchQuery(storeConnectionsOptions),
   ]);
   const funnel = !app.isCompetitor;
   if (funnel) {
-    await queryClient.prefetchQuery(marketCategoryRanksOptions(id));
     void scope.then((country) =>
       queryClient.prefetchQuery(funnelOptions(id, FUNNEL_SERIES_DAYS, country)),
     );
@@ -166,9 +164,11 @@ export default async function AppOverviewPage({
           </Suspense>
         </div>
 
-        <Suspense fallback={<GapHeadlineCardSkeleton />}>
-          <GapHeadlineCard id={id} />
-        </Suspense>
+        {app.isCompetitor ? null : (
+          <Suspense fallback={<GapHeadlineCardSkeleton />}>
+            <GapHeadlineCard id={id} home={app.country} />
+          </Suspense>
+        )}
 
         <RankDistributionHistoryChart id={id} />
 

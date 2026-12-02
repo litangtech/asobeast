@@ -91,6 +91,8 @@ describe('CategoryRanksController (e2e)', () => {
     const id = 'market-category-app';
     const storeAppId = 'market-category-store';
     const store = Store.APP_STORE;
+    const date = utcToday();
+    const yesterday = addDays(date, -1);
     await prisma.app.create({
       data: {
         id,
@@ -109,7 +111,15 @@ describe('CategoryRanksController (e2e)', () => {
               country: 'jp',
               title: 'Japan',
               description: '',
+              capturedAt: date,
               raw: { primaryGenreId: '6015', price: 0 },
+            },
+            {
+              country: 'jp',
+              title: 'Old category in Japan',
+              description: '',
+              capturedAt: yesterday,
+              raw: { primaryGenreId: '6007', price: 0 },
             },
             {
               country: 'au',
@@ -128,10 +138,9 @@ describe('CategoryRanksController (e2e)', () => {
         country,
       })),
     });
-    const date = utcToday();
     await prisma.chartCapture.deleteMany({
       where: {
-        date,
+        date: { in: [date, yesterday] },
         store,
         device: 'iphone',
         OR: [
@@ -147,6 +156,17 @@ describe('CategoryRanksController (e2e)', () => {
       genre: '6015',
       date,
     };
+    await prisma.chartCapture.create({
+      data: {
+        ...key,
+        country: 'cn',
+        date: yesterday,
+        depth: 100,
+        entries: {
+          create: { position: 72, storeAppId, title: 'Home yesterday' },
+        },
+      },
+    });
     await prisma.chartCapture.create({
       data: {
         ...key,

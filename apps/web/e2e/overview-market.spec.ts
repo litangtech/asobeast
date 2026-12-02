@@ -42,6 +42,42 @@ test("shows the primary category rank and chart depth side by side", async ({
   );
 });
 
+test("shows the overview while the category ranks request is pending", async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/api/backend/apps/app-1/category-ranks/markets",
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+  );
+
+  const request = page.waitForRequest(
+    "**/api/backend/apps/app-1/category-ranks/markets",
+  );
+  try {
+    await page.goto("/apps/app-1");
+    await request;
+    await expect(page.getByRole("combobox", { name: SWITCHER })).toHaveText(
+      ALL,
+    );
+    await expect(card(page, "Visibility · All markets")).toContainText("62");
+    await expect(
+      card(page, "Category ranks by market").getByRole("table"),
+    ).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(
+    card(page, "Category ranks by market").getByRole("table"),
+  ).toBeVisible();
+});
+
 test("counts every market until a market is chosen", async ({ page }) => {
   await page.goto("/apps/app-1");
 
