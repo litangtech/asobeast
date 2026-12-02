@@ -21,11 +21,27 @@ export function getCompetitors(
 export function addCompetitor(
   appId: string,
   url: string,
+  country?: string,
 ): Promise<CompetitorItem> {
   return apiFetch<CompetitorItem>(`/apps/${appId}/competitors`, {
     method: "POST",
-    body: JSON.stringify({ url } satisfies CompetitorAddRequest),
+    body: JSON.stringify({ url, country } satisfies CompetitorAddRequest),
   });
+}
+
+export function changeCompetitorMarket(
+  appId: string,
+  competitorId: string,
+  country: string,
+  action: "add" | "remove",
+): Promise<void> {
+  return apiFetch<void>(
+    withQuery(
+      `/apps/${encodeURIComponent(appId)}/competitors/${encodeURIComponent(competitorId)}/markets`,
+      new URLSearchParams({ country }),
+    ),
+    { method: action === "add" ? "POST" : "DELETE" },
+  );
 }
 
 export function removeCompetitor(

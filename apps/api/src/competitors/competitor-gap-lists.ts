@@ -33,6 +33,9 @@ export const comparable = (scope: GapScope): GapCompetitor[] =>
 const wasChecked = (row: KeywordComparisonRow, id: string): boolean =>
   !(row.unchecked ?? []).includes(id);
 
+const inMarket = (row: KeywordComparisonRow, id: string): boolean =>
+  !row.outOfMarket?.includes(id);
+
 export const checkedRows = (
   rows: readonly GapRow[],
   scope: GapScope,
@@ -67,7 +70,7 @@ export function isLead(
   scope: GapScope,
   best: BestCompetitor | undefined,
 ): row is KeywordComparisonRow & { you: number } {
-  const competitors = comparable(scope);
+  const competitors = comparable(scope).filter(({ id }) => inMarket(row, id));
   return (
     row.you !== null &&
     competitors.length > 0 &&
@@ -144,7 +147,7 @@ export function gapCoverage(
     market.keywords += 1;
     const compared =
       wasChecked(row, scope.primaryId) &&
-      competitors.some((competitor) => wasChecked(row, competitor.id));
+      competitors.some(({ id }) => inMarket(row, id) && wasChecked(row, id));
     if (compared) market.compared += 1;
     markets.set(row.country, market);
   }
@@ -189,7 +192,9 @@ export function threatRows(
       const checks = recent.get(entry.row.keywordId);
       const threat = strongestThreat({
         you: checks?.get(scope.primaryId) ?? [],
-        rivals: rivals.map(({ id }) => ({ id, series: checks?.get(id) ?? [] })),
+        rivals: rivals
+          .filter(({ id }) => inMarket(entry.row, id))
+          .map(({ id }) => ({ id, series: checks?.get(id) ?? [] })),
         today,
       });
       if (threat === null) return [];

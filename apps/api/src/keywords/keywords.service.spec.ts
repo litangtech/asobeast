@@ -429,7 +429,17 @@ describe('KeywordsService.compare', () => {
   const buildPrisma = () => ({
     app: {
       findFirst: jest.fn().mockResolvedValue({ id: 'app1' }),
-      findMany: jest.fn().mockResolvedValue([{ id: 'rival', name: 'Rival' }]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'rival',
+          name: 'Rival',
+          country: 'us',
+          ratingGrowthOf: [
+            { country: 'de', deletedAt: null },
+            { country: 'us', deletedAt: null },
+          ],
+        },
+      ]),
     },
     trackedKeyword: {
       findMany: jest.fn().mockResolvedValue([
@@ -466,7 +476,9 @@ describe('KeywordsService.compare', () => {
 
     const result = await service.compare('app1', false);
 
-    expect(result.competitors).toEqual([{ id: 'rival', name: 'Rival' }]);
+    expect(result.competitors).toEqual([
+      { id: 'rival', name: 'Rival', markets: ['de', 'us'] },
+    ]);
     const gapRow = result.rows.find((row) => row.keywordId === 'kwGap');
     const leadRow = result.rows.find((row) => row.keywordId === 'kwLead');
     expect(gapRow?.gap).toBe(true);

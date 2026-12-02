@@ -51,6 +51,11 @@ export function existingGapLists(
   const outranked: CompetitorGapKeyword[] = [];
 
   for (const row of comparison.rows) {
+    if (
+      comparison.competitors.length &&
+      comparison.competitors.every(({ id }) => row.outOfMarket?.includes(id))
+    )
+      continue;
     const best = bestCompetitor(row, comparison.competitors);
     const item = tracked.get(row.keywordId);
 

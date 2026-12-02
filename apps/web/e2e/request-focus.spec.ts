@@ -722,7 +722,11 @@ test.describe("generate now", () => {
 test.describe("add competitor", () => {
   const COMPETITOR_URL = "https://apps.apple.com/us/app/sample/id987654321";
   const addButton = (page: Page) =>
-    page.getByRole("button", { name: /^(Add competitor|Adding…)$/ });
+    page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^(Add competitor|Adding…)$/ });
+  const openAdd = (page: Page) =>
+    page.getByRole("button", { name: "Add competitor", exact: true }).click();
 
   test("keeps focus while it adds and after the field clears", async ({
     page,
@@ -738,6 +742,7 @@ test.describe("add competitor", () => {
         }),
     );
     await page.goto("/apps/app-1/competitors");
+    await openAdd(page);
     const field = page.getByRole("textbox", {
       name: "Competitor name or App Store URL",
     });
@@ -757,6 +762,7 @@ test.describe("add competitor", () => {
   test("does nothing while the field is empty", async ({ page }) => {
     const posts = countPosts(page, /\/apps\/app-1\/competitors$/);
     await page.goto("/apps/app-1/competitors");
+    await openAdd(page);
 
     const submitted = page.evaluate(
       () =>
@@ -868,7 +874,7 @@ test.describe("removal dialogs return or hand on focus", () => {
     await expect(page.getByRole("button", { name: nextName })).toBeFocused();
   });
 
-  test("removing the last competitor hands focus to the competitor field", async ({
+  test("removing the last competitor hands focus to the add competitor button", async ({
     page,
   }) => {
     await removeCompetitorsInBrowser(page);
@@ -880,7 +886,7 @@ test.describe("removal dialogs return or hand on focus", () => {
 
     await expect(competitorRemoves(page)).toHaveCount(0);
     await expect(
-      page.getByRole("textbox", { name: "Competitor name or App Store URL" }),
+      page.getByRole("button", { name: "Add competitor", exact: true }),
     ).toBeFocused();
   });
 

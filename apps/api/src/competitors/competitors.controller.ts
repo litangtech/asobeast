@@ -2,12 +2,14 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
   Post,
   Query,
   UseInterceptors,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiOperation,
@@ -26,14 +28,23 @@ import {
   THREAT_WITHIN,
   WINNABLE_COMPETITOR_FROM,
 } from '@asobeast/shared';
+import type { User } from '@prisma/client';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { SpendsStoreCapacity } from '../auth/decorators/spends-store-capacity.decorator';
 import { OnDemandLimiter } from '../auth/on-demand.limiter';
 import { CompetitorSuggestionsService } from './competitor-suggestions.service';
 import { CompetitorsService } from './competitors.service';
-import { AddCompetitorDto } from './dto/add-competitor.dto';
+import {
+  AddCompetitorDto,
+  CompetitorMarketDto,
+} from './dto/add-competitor.dto';
 import { DiscoveryQueryDto } from './dto/discovery-query.dto';
 import { StoreDeadlineInterceptor } from '../store-providers/store-deadline.interceptor';
 import { QueuesWork } from '../redis/queues-work.decorator';
+import { OwnerGuard } from '../auth/guards/owner.guard';
+import { OWNER_ROLE } from '../auth/workspace-roles';
+import { SessionOnly } from '../auth/decorators/session-only.decorator';
+import { CompetitorMarketsService } from './competitor-markets';
 
 const ANALYSIS_DESCRIPTION = `Metadata of the app and each competitor, the three keyword gap lists (theyRankYouDont, youRankTheyDont, outranked), a position map, and four lists over the active tracked keywords of every market and the competitors that can be compared: keywordGaps (a competitor ranks within the top ${GAP_TOP} and the app is unranked or below ${GAP_YOU_BELOW}), winnable (a keyword gap where difficulty is below popularity or the best competitor ranks ${WINNABLE_COMPETITOR_FROM} or worse), threats (the app ranks within the top ${GAP_TOP} and a competitor is 1 to ${THREAT_WITHIN} positions below it and rose on its last check, or passed the app in the last ${THREAT_WINDOW_DAYS} days and is still ahead; checks older than yesterday UTC are left out) and lead (the app is ahead of every competitor that ranks). Rows are sorted by opportunity, then popularity. coverage says how many competitors could be compared in each market, so an empty list is not read as winning. Delisted competitors are left out of the four lists. Stored data only; no store request.`;
 
@@ -44,6 +55,7 @@ export class CompetitorsController {
     private readonly competitors: CompetitorsService,
     private readonly suggestions: CompetitorSuggestionsService,
     private readonly limiter: OnDemandLimiter,
+    private readonly markets: CompetitorMarketsService,
   ) {}
 
   @Get('analysis')
@@ -90,10 +102,43 @@ export class CompetitorsController {
   add(
     @Param('id') id: string,
     @Body() dto: AddCompetitorDto,
+    @CurrentUser() user: User,
   ): Promise<CompetitorItem> {
-    return this.competitors.add(id, dto.url, () =>
-      this.limiter.consume('addCompetitor'),
+    if (dto.country && user.role !== OWNER_ROLE) {
+      throw new ForbiddenException('Only the workspace owner can do this');
+    }
+    return this.competitors.add(
+      id,
+      dto.url,
+      () => this.limiter.consume('addCompetitor'),
+      dto.country,
     );
+  }
+
+  @Post(':competitorId/markets')
+  @HttpCode(204)
+  @SessionOnly()
+  @UseGuards(OwnerGuard)
+  @ApiOperation({ summary: 'Track an existing competitor in this market' })
+  trackMarket(
+    @Param('id') id: string,
+    @Param('competitorId') competitorId: string,
+    @Query() market: CompetitorMarketDto,
+  ): Promise<void> {
+    return this.markets.bind(id, market.country, competitorId);
+  }
+
+  @Delete(':competitorId/markets')
+  @HttpCode(204)
+  @SessionOnly()
+  @UseGuards(OwnerGuard)
+  @ApiOperation({ summary: 'Stop tracking a competitor in this market' })
+  untrackMarket(
+    @Param('id') id: string,
+    @Param('competitorId') competitorId: string,
+    @Query() market: CompetitorMarketDto,
+  ): Promise<void> {
+    return this.markets.setState(id, market.country, competitorId, null);
   }
 
   @Get()

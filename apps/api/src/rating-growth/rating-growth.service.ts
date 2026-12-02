@@ -270,20 +270,40 @@ export class RatingGrowthService {
   }
 
   private async bindings(id: string, country: string): Promise<AppBinding[]> {
-    const rows = await this.prisma.ratingGrowthCompetitor.findMany({
-      where: { appId: id, country, deletedAt: null },
-      select: {
+    const [rows, original] = await Promise.all([
+      this.prisma.ratingGrowthCompetitor.findMany({
+        where: { appId: id, country, deletedAt: null },
+        select: {
+          active: true,
+          trackedSince: true,
+          competitor: { select: GROWTH_APP },
+        },
+        orderBy: [{ trackedSince: 'asc' }, { competitorId: 'asc' }],
+      }),
+      this.prisma.app.findMany({
+        where: {
+          primaryAppId: id,
+          isCompetitor: true,
+          store: 'APP_STORE',
+          country,
+          ratingGrowthOf: { none: { appId: id } },
+        },
+        select: { ...GROWTH_APP, createdAt: true },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
+    return [
+      ...rows.map(({ competitor, active, trackedSince }) => ({
+        app: competitor,
+        active,
+        trackedSince: utcDayOf(trackedSince),
+      })),
+      ...original.map((app) => ({
+        app,
         active: true,
-        trackedSince: true,
-        competitor: { select: GROWTH_APP },
-      },
-      orderBy: [{ trackedSince: 'asc' }, { competitorId: 'asc' }],
-    });
-    return rows.map(({ competitor, active, trackedSince }) => ({
-      app: competitor,
-      active,
-      trackedSince: utcDayOf(trackedSince),
-    }));
+        trackedSince: utcDayOf(app.createdAt),
+      })),
+    ];
   }
 
   private async observations(

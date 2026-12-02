@@ -444,6 +444,9 @@ describe('CompetitorsController (e2e)', () => {
   it('answers each market of a keyword on its own row', async () => {
     const id = await seed();
     const competitor = await competitorOf(id);
+    await api
+      .post(`/apps/${id}/competitors/${competitor.id}/markets?country=de`)
+      .expect(204);
     await trackChecks({
       primaryId: id,
       competitorId: competitor.id,

@@ -1,6 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CompetitorAddRequest } from '@asobeast/shared';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
 
 export class AddCompetitorDto implements CompetitorAddRequest {
   @ApiProperty({
@@ -9,4 +9,15 @@ export class AddCompetitorDto implements CompetitorAddRequest {
   @IsString()
   @IsNotEmpty()
   url!: string;
+
+  @ApiPropertyOptional({ example: 'kr' })
+  @IsOptional()
+  @Matches(/^[a-z]{2}$/)
+  country?: string;
+}
+
+export class CompetitorMarketDto {
+  @ApiProperty({ example: 'kr' })
+  @Matches(/^[a-z]{2}$/)
+  country!: string;
 }

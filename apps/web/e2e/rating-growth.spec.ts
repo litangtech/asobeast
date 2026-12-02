@@ -12,6 +12,36 @@ const route = "**/api/backend/apps/app-1/rating-growth**";
 const to = "2026-06-08";
 const from = "2026-06-01";
 
+test("adds an existing competitor through the shared market picker", async ({
+  page,
+}) => {
+  await interceptGrowth(page);
+  await page.route(
+    "**/api/backend/apps/app-1/competitors/comp-1/markets?*",
+    (route) => route.fulfill({ status: 204 }),
+  );
+  await page.goto(
+    `/apps/app-1/rating-growth?range=custom&from=${from}&to=${to}&country=kr`,
+  );
+  await page
+    .getByRole("button", { name: "Add competitor", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Add competitor" });
+  await expect(
+    dialog.getByRole("combobox", { name: "Competitor market" }),
+  ).toHaveText("South Korea");
+  await dialog.getByRole("combobox", { name: "Competitor library" }).click();
+  await page.getByRole("option", { name: "Rival Focus" }).click();
+  const added = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" &&
+      request.url().endsWith("/competitors/comp-1/markets?country=kr"),
+  );
+  await dialog.getByRole("button", { name: "Track in this market" }).click();
+  await added;
+  await expect(page.getByText("Competitor added to market")).toBeVisible();
+});
+
 function measurement(date: string, index: number): RatingGrowthMeasurement {
   return {
     range: { from: date, to: date },

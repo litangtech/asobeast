@@ -12,6 +12,7 @@ import {
   CompetitorItem,
   CompetitorMetadataRow,
   countChars,
+  isStorefront,
   KeywordComparison,
   parseStoreUrl,
   PositionMapPoint,
@@ -34,12 +35,20 @@ import {
 import { existingGapLists } from './competitor-gaps';
 import { recentChecks } from './competitor-recent-checks';
 import { aggregateDiscovery } from './discovery';
-import { DiscoveryQueryDto } from './dto/discovery-query.dto';
+import {
+  DiscoveryQueryDto,
+  MAX_DISCOVERY_DAYS,
+} from './dto/discovery-query.dto';
 import {
   LATEST_HOME_LISTING,
   latestListingForAppMarket,
 } from '../apps/listing';
 import { TOP_TEN_ROWS } from '../rankings/top-ten';
+import { StoreAppNotFoundError } from '../store-providers/errors';
+import {
+  competitorMarkets,
+  CompetitorMarketsService,
+} from './competitor-markets';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -48,6 +57,10 @@ function utcToday(): Date {
   return new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
   );
+}
+
+function discoverySince(days: number): Date {
+  return new Date(utcToday().getTime() - days * DAY_MS);
 }
 
 interface AppRow {
@@ -82,12 +95,14 @@ export class CompetitorsService {
     private readonly keywords: KeywordsService,
     private readonly capture: AppCaptureService,
     private readonly quota: QuotaService,
+    private readonly markets: CompetitorMarketsService,
   ) {}
 
   async add(
     primaryId: string,
     url: string,
     spend?: () => Promise<void>,
+    country?: string,
   ): Promise<CompetitorItem> {
     const primary = await this.prisma.app.findFirst({
       where: { id: primaryId, isCompetitor: false },
@@ -109,23 +124,46 @@ export class CompetitorsService {
         `${storeAppId} is the app you are adding competitors to. An app cannot be its own competitor.`,
       );
     }
+    if (country) assertStorefront(store, country);
     const known = await this.prisma.app.findFirst({
       where: { primaryAppId: primary.id, storeAppId, isCompetitor: true },
       include: { snapshots: LATEST_HOME_LISTING },
     });
     if (known) {
+      if (country) await this.markets.bind(primary.id, country, known.id);
       return toCompetitorItem(known, known.snapshots[0] ?? null);
     }
     await this.quota.assertRoom('competitors', primary.id);
     await spend?.();
 
-    const { app, snapshot } = await this.capture.capture(
-      store,
-      storeAppId,
-      primary.country,
-      {
+    const captureIn = (market: string) =>
+      this.capture.capture(store, storeAppId, market, {
         primaryAppId: primary.id,
         admit: this.quota.admitCompetitor(primary.id),
+        onCaptured: country
+          ? (tx, app) => this.markets.assign(tx, primary.id, country, app)
+          : undefined,
+      });
+    const { app, snapshot } = await captureIn(country ?? primary.country).catch(
+      async (error: unknown) => {
+        if (country || !(error instanceof StoreAppNotFoundError)) throw error;
+        const seen = await this.prisma.serpEntry.findFirst({
+          where: {
+            storeAppId,
+            date: { gte: discoverySince(MAX_DISCOVERY_DAYS) },
+            ...TOP_TEN_ROWS,
+            keyword: {
+              store,
+              country: { not: primary.country },
+              tracked: { some: { appId: primary.id, active: true } },
+            },
+          },
+          orderBy: [{ date: 'desc' }, { keyword: { country: 'asc' } }],
+          select: { keyword: { select: { country: true } } },
+        });
+        const fallback = seen?.keyword.country;
+        if (!fallback || !isStorefront(store, fallback)) throw error;
+        return captureIn(fallback);
       },
     );
 
@@ -151,11 +189,7 @@ export class CompetitorsService {
     });
     return competitors.map((competitor) => ({
       ...toCompetitorItem(competitor, competitor.snapshots[0] ?? null),
-      markets: competitor.ratingGrowthOf.length
-        ? competitor.ratingGrowthOf
-            .filter(({ deletedAt }) => deletedAt === null)
-            .map(({ country }) => country)
-        : [competitor.country],
+      markets: competitorMarkets(competitor.country, competitor.ratingGrowthOf),
     }));
   }
 
@@ -190,7 +224,15 @@ export class CompetitorsService {
     }
 
     const trackedById = new Map(tracked.map((item) => [item.keywordId, item]));
-    const scope = gapScope(appId, competitors);
+    const unassigned = new Set(
+      comparison.competitors
+        .filter(({ markets }) => markets?.length === 0)
+        .map(({ id }) => id),
+    );
+    const scope = gapScope(
+      appId,
+      competitors.filter(({ id }) => !unassigned.has(id)),
+    );
     const rows = gapRows(comparison, trackedById);
     const today = utcDayOf(new Date());
     const read = threatReadScope(rows, scope);
@@ -235,7 +277,7 @@ export class CompetitorsService {
       app.storeAppId,
       ...app.competitors.map((competitor) => competitor.storeAppId),
     ];
-    const since = new Date(utcToday().getTime() - query.days * DAY_MS);
+    const since = discoverySince(query.days);
 
     const rows = await this.prisma.serpEntry.findMany({
       where: {

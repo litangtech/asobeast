@@ -10,11 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
-import type {
-  CompetitorItem,
-  Store,
-  StoreSearchResult,
-} from "@asobeast/shared";
+import type { Store, StoreSearchResult } from "@asobeast/shared";
 import { StoreSearchField } from "@/components/apps/StoreSearchField";
 import { useStoreSearch } from "@/components/apps/useStoreSearch";
 import { Button } from "@/components/ui/button";
@@ -32,11 +28,9 @@ const STORE_URL_EXAMPLES: Record<Store, string> = {
 export function AddCompetitorForm({
   id,
   country,
-  onAdded,
 }: {
   id: string;
   country?: string;
-  onAdded?: (competitor: CompetitorItem) => void;
 }) {
   const { text: uiLabel } = useUiLanguage();
   const queryClient = useQueryClient();
@@ -48,11 +42,10 @@ export function AddCompetitorForm({
   const search = useStoreSearch(detail.store, market, url);
 
   const mutation = useMutation({
-    mutationFn: (value: string) => addCompetitor(id, value),
+    mutationFn: (value: string) => addCompetitor(id, value, country),
     onSuccess: (competitor) => {
       invalidateCompetitorMutation(queryClient, id);
       setUrl("");
-      onAdded?.(competitor);
       toast.success(uiLabel("Added {0}", [competitor.name ?? "competitor"]));
     },
     onError: (err) => {

@@ -4,6 +4,7 @@ import { KeywordScope, RANK_DEPTH, RankingSeries } from '@asobeast/shared';
 import { CollectionEligibility } from '../auth/collection-eligibility.service';
 import { CrossTenantAccess } from '../common/tenancy/cross-tenant-access';
 import { WorkspaceContext } from '../common/tenancy/workspace-context';
+import { competitorInMarket } from '../competitors/competitor-markets';
 import { PrismaService } from '../prisma/prisma.service';
 import { ImplausibleResultError } from '../store-providers/errors';
 import type { SearchItem } from '../store-providers/types';
@@ -76,7 +77,7 @@ export class RankingsService {
     const tracked =
       await this.crossTenant.becauseThisWorkIsNotOwnedByOneWorkspace(
         'one search serves every workspace tracking the phrase in that market',
-        () => this.trackedApps(keywordId, keyword.store),
+        () => this.trackedApps(keywordId, keyword.store, keyword.country),
       );
     const { apps, primaryNames, competitorsOf } = await this.collectableFor(
       tracked,
@@ -237,6 +238,7 @@ export class RankingsService {
   private async trackedApps(
     keywordId: string,
     store: Store,
+    country: string,
   ): Promise<TrackedApps> {
     const tracked = await this.prisma.trackedKeyword.findMany({
       where: { keywordId, active: true, app: { store } },
@@ -248,6 +250,7 @@ export class RankingsService {
             storeAppId: true,
             workspaceId: true,
             competitors: {
+              where: competitorInMarket(country),
               select: {
                 id: true,
                 name: true,

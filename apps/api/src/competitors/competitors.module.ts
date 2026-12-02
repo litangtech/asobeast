@@ -5,10 +5,15 @@ import { StoreProvidersModule } from '../store-providers/store-providers.module'
 import { CompetitorSuggestionsService } from './competitor-suggestions.service';
 import { CompetitorsController } from './competitors.controller';
 import { CompetitorsService } from './competitors.service';
+import { CompetitorMarketsService } from './competitor-markets';
 
 @Module({
   imports: [AppsModule, KeywordsModule, StoreProvidersModule],
   controllers: [CompetitorsController],
-  providers: [CompetitorsService, CompetitorSuggestionsService],
+  providers: [
+    CompetitorsService,
+    CompetitorSuggestionsService,
+    CompetitorMarketsService,
+  ],
 })
 export class CompetitorsModule {}

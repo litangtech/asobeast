@@ -22,7 +22,7 @@ const discoveryTable = (page: Page) =>
 const matrixTable = (page: Page) =>
   page.getByRole("table", { name: /compared with each tracked competitor/ });
 const addForm = (page: Page) =>
-  page.getByRole("textbox", { name: "Competitor name or App Store URL" });
+  page.getByRole("button", { name: "Add competitor", exact: true });
 
 const collapsed = (...ids: string[]) => ({
   [COOKIE]: encodeURIComponent(ids.join(",")),

@@ -12,6 +12,7 @@ import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import type { RatingGrowthApp, RatingGrowthReport } from "@asobeast/shared";
 import { AppIcon } from "@/components/AppIcon";
+import { CompetitorMarketManager } from "@/components/competitors/CompetitorMarketManager";
 import { dataTableFeatures } from "@/components/data-table/table-features";
 import { SortableHeader } from "@/components/data-table/SortableHeader";
 import { UiDate } from "@/components/language/UiFormat";
@@ -35,10 +36,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { changeGrowthCompetitor } from "@/lib/api/rating-growth";
-import { invalidateRatingGrowthCompetitors } from "@/lib/queries";
+import { invalidateCompetitorMarkets } from "@/lib/queries";
 import { ratingGrowthParsers } from "@/lib/search-params";
 import { useSingleFlight } from "@/lib/single-flight";
-import { GrowthCompetitorPicker } from "./GrowthCompetitorPicker";
 import { growthDelta, growthValue } from "./growth-format";
 
 const METRICS = [
@@ -197,7 +197,15 @@ export function GrowthCompetitors({
       ),
       cell: ({ row }) =>
         owner && !row.original.isOwn ? (
-          <CompetitorActions report={report} app={row.original} />
+          <div className="flex items-center justify-end gap-1">
+            <CompetitorMarketManager
+              id={report.own.id}
+              store="APP_STORE"
+              country={report.country}
+              competitor={row.original}
+            />
+            <CompetitorActions report={report} app={row.original} />
+          </div>
         ) : null,
     }),
   ]);
@@ -231,7 +239,13 @@ export function GrowthCompetitors({
               }
             />
           )}
-          {owner && <GrowthCompetitorPicker report={report} />}
+          {owner && (
+            <CompetitorMarketManager
+              id={report.own.id}
+              store="APP_STORE"
+              country={report.country}
+            />
+          )}
         </div>
       </CardHeader>
       <Table
@@ -397,9 +411,9 @@ function CompetitorActions({
   const { text } = useUiLanguage();
   const client = useQueryClient();
   const mutation = useMutation({
-    mutationFn: (action: "pause" | "resume" | "remove") =>
+    mutationFn: (action: "pause" | "resume") =>
       changeGrowthCompetitor(report.own.id, report.country, app.id, action),
-    onSuccess: () => invalidateRatingGrowthCompetitors(client, report.own.id),
+    onSuccess: () => invalidateCompetitorMarkets(client, report.own.id),
     onError: (error) => toast.error(error.message),
   });
   const change = useSingleFlight(mutation);
@@ -421,12 +435,6 @@ function CompetitorActions({
           onSelect={() => change(app.active ? "pause" : "resume")}
         >
           <UiText message={app.active ? "Pause" : "Resume"} />
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={mutation.isPending}
-          onSelect={() => change("remove")}
-        >
-          <UiText message="Remove from rating growth" />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -42,7 +42,7 @@ export const KEYWORDS_1: Readonly<Record<string, string>> = {
   "Untracked {0} apps appearing in your keyword search results over the last {1} days.":
     "过去{1}天，你在关键词中出现的未跟踪 {0} 应用搜索结果。",
   "No apps match this search": "没有匹配此搜索的应用",
-  "Apps you don’t track yet": "应用你尚未跟踪",
+  "Apps you don’t track yet": "尚未跟踪的应用",
   "Gap market": "差距市场",
   "Gap lists": "空白列表",
   "The gap analysis could not be loaded.": "无法加载差距分析。",

@@ -1,7 +1,9 @@
 import { expect, test } from "./session.mts";
+import type { Page } from "@playwright/test";
 import {
   APP_1_DE_DETAIL,
   APP_1_DE_DISCOVERY,
+  APP_1_COMPETITORS,
   APP_GP_DETAIL,
   APP_GP_DISCOVERY,
   APP_GP_SERP_MOVERS,
@@ -10,6 +12,63 @@ import {
 const [PLAY_DISCOVERED] = APP_GP_DISCOVERY.items;
 const [, PLAY_MOVER] = APP_GP_SERP_MOVERS.items;
 const [APPLE_DISCOVERED] = APP_1_DE_DISCOVERY.items;
+
+async function openAddCompetitor(page: Page) {
+  await page
+    .getByRole("button", { name: "Add competitor", exact: true })
+    .click();
+  return page.getByRole("dialog", { name: "Add competitor" });
+}
+
+test("shows tracked markets and lets an existing competitor join another market", async ({
+  page,
+}) => {
+  const rival = APP_1_COMPETITORS[0];
+  const markets = new Set(["us"]);
+  await page.route(
+    /\/api\/backend\/apps\/app-1\/competitors(?:\?.*)?$/,
+    (request) =>
+      request.fulfill({ json: [{ ...rival, markets: [...markets] }] }),
+  );
+  await page.route(
+    `**/api/backend/apps/app-1/competitors/${rival.id}/markets?*`,
+    (request) => {
+      const country =
+        new URL(request.request().url()).searchParams.get("country") ?? "";
+      if (request.request().method() === "DELETE") markets.delete(country);
+      else markets.add(country);
+      return request.fulfill({ status: 204 });
+    },
+  );
+  await page.goto("/apps/app-1/competitors");
+  const card = page
+    .locator('[data-slot="card"]')
+    .filter({
+      has: page.getByRole("button", { name: "Manage markets" }),
+    })
+    .filter({ hasText: rival.name ?? "" })
+    .last();
+  await expect(card.getByText("US", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Manage markets" }).click();
+  const dialog = page.getByRole("dialog", { name: "Manage markets" });
+  await dialog.getByRole("combobox", { name: "Competitor market" }).click();
+  await page.getByRole("option", { name: "South Korea" }).click();
+  await dialog.getByRole("button", { name: "Track in this market" }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Remove from this market" }),
+  ).toHaveCount(2);
+  await dialog
+    .getByText("United States", { exact: true })
+    .locator("..")
+    .getByRole("button", { name: "Remove from this market" })
+    .click();
+  await expect(
+    dialog.getByRole("button", { name: "Remove from this market" }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(card.getByText("KR", { exact: true })).toBeVisible();
+  await expect(card.getByText("US", { exact: true })).toHaveCount(0);
+});
 
 test("tracking a google play discovery row adds the competitor", async ({
   page,
@@ -95,6 +154,7 @@ test("the add competitor example names the store of the app in view", async ({
 }) => {
   await page.goto(`/apps/${APP_GP_DETAIL.id}/competitors`);
 
+  await openAddCompetitor(page);
   await expect(
     page.getByRole("textbox", { name: "Competitor name or Google Play URL" }),
   ).toHaveAttribute(
@@ -104,6 +164,7 @@ test("the add competitor example names the store of the app in view", async ({
 
   await page.goto(`/apps/${APP_1_DE_DETAIL.id}/competitors`);
 
+  await openAddCompetitor(page);
   await expect(
     page.getByRole("textbox", { name: "Competitor name or App Store URL" }),
   ).toHaveAttribute(
@@ -128,6 +189,7 @@ test("a competitor is found by name in the storefront of the app and added", asy
   });
   await page.goto(`/apps/${APP_1_DE_DETAIL.id}/competitors`);
 
+  await openAddCompetitor(page);
   await page
     .getByRole("textbox", { name: "Competitor name or App Store URL" })
     .fill("focus");
@@ -137,7 +199,7 @@ test("a competitor is found by name in the storefront of the app and added", asy
   await results.getByRole("button", { name: /Focus Keeper/ }).click();
 
   await expect(page.getByText("Added Focus Keeper")).toBeVisible();
-  expect(adds).toEqual([{ url: "987654321" }]);
+  expect(adds).toEqual([{ url: "987654321", country: "de" }]);
 });
 
 test("a competitor url still adds without a search", async ({ page }) => {
@@ -149,10 +211,11 @@ test("a competitor url still adds without a search", async ({ page }) => {
   });
   await page.goto(`/apps/${APP_1_DE_DETAIL.id}/competitors`);
 
+  const dialog = await openAddCompetitor(page);
   await page
     .getByRole("textbox", { name: "Competitor name or App Store URL" })
     .fill("https://apps.apple.com/de/app/rival/id555000997");
-  await page.getByRole("button", { name: "Add competitor" }).click();
+  await dialog.getByRole("button", { name: "Add competitor" }).click();
 
   await expect(page.getByText("Added 555000997")).toBeVisible();
   expect(searches).toEqual([]);
@@ -163,12 +226,13 @@ test("a competitor refusal goes away as soon as the value changes", async ({
 }) => {
   const developerPage = "https://apps.apple.com/de/developer/rival/id555000997";
   await page.goto(`/apps/${APP_1_DE_DETAIL.id}/competitors`);
+  const dialog = await openAddCompetitor(page);
   const field = page.getByRole("textbox", {
     name: "Competitor name or App Store URL",
   });
 
   await field.fill(developerPage);
-  await page.getByRole("button", { name: "Add competitor" }).click();
+  await dialog.getByRole("button", { name: "Add competitor" }).click();
   await expect(
     page.getByText(`Unrecognized store URL or id: ${developerPage}`),
   ).toBeVisible();
@@ -204,6 +268,19 @@ test("the discovery panel names the store its rows come from", async ({
     page
       .getByRole("region", { name: "Apps you don’t track yet" })
       .getByText("App Store", { exact: true }),
+  ).toBeVisible();
+});
+
+test("the discovery panel has a natural Chinese heading", async ({
+  context,
+  page,
+}) => {
+  await context.addCookies([
+    { name: "asobeast_language", value: "zh-CN", url: "http://localhost:3000" },
+  ]);
+  await page.goto(`/apps/${APP_1_DE_DETAIL.id}/competitors`);
+  await expect(
+    page.getByRole("region", { name: "尚未跟踪的应用" }),
   ).toBeVisible();
 });
 
@@ -250,6 +327,7 @@ test("a competitor name over the limit is explained and never searched", async (
     }
   });
   await page.goto(`/apps/${APP_1_DE_DETAIL.id}/competitors`);
+  await openAddCompetitor(page);
   const field = page.getByRole("textbox", {
     name: "Competitor name or App Store URL",
   });

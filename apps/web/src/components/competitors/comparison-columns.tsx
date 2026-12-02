@@ -303,6 +303,16 @@ export function comparisonColumns(
             />
           ),
           cell: ({ row }) => {
+            if (row.original.outOfMarket?.includes(competitor.id)) {
+              return (
+                <span>
+                  <span aria-hidden>—</span>
+                  <span className="sr-only">
+                    <UiText message="Not tracked in this market" />
+                  </span>
+                </span>
+              );
+            }
             const value = row.original.positions[competitor.id] ?? null;
             return (
               <PositionCell
@@ -316,11 +326,17 @@ export function comparisonColumns(
       ),
     ),
     columnHelper.accessor(
-      (row) =>
-        versusOf(
-          row.you,
-          competitorIds.map((cid) => row.positions[cid] ?? null),
-        ) ?? undefined,
+      (row) => {
+        const eligible = competitorIds.filter(
+          (id) => !row.outOfMarket?.includes(id),
+        );
+        return eligible.length
+          ? (versusOf(
+              row.you,
+              eligible.map((id) => row.positions[id] ?? null),
+            ) ?? undefined)
+          : undefined;
+      },
       {
         id: "versus",
         enableHiding: false,

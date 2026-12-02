@@ -9,6 +9,7 @@ import {
   ApiErrorEnvelope,
   AppDetail,
   AppGroupSummary,
+  CompetitorItem,
   DISCOVERY_CHECKS_PER_RUN,
   MarketAvailability,
   MarketAvailabilityResult,
@@ -84,6 +85,7 @@ const GOOGLE_PLAY_URL =
 
 class FakeStoreProviderRegistry {
   failWith: Error | null = null;
+  missingAppleMarket: string | null = null;
   title: string | null = null;
   summary: string | null = null;
   getAppCalls: Array<{ storeAppId: string; country: string }> = [];
@@ -109,6 +111,11 @@ class FakeStoreProviderRegistry {
     }
     return this.buildProvider(Store.APP_STORE, (storeAppId, country) => {
       this.getAppCalls.push({ storeAppId, country });
+      if (country === this.missingAppleMarket) {
+        return Promise.reject(
+          new StoreAppNotFoundError(Store.APP_STORE, storeAppId),
+        );
+      }
       return this.failWith
         ? Promise.reject(this.failWith)
         : Promise.resolve({
@@ -193,6 +200,7 @@ describe('AppsController (e2e)', () => {
 
   beforeEach(async () => {
     registry.failWith = null;
+    registry.missingAppleMarket = null;
     registry.title = null;
     registry.summary = null;
     registry.getAppCalls = [];
@@ -904,6 +912,75 @@ describe('AppsController (e2e)', () => {
       storeAppId: '9876543210',
       country: 'de',
     });
+  });
+
+  it('tracks a discovered competitor that is only listed in another market', async () => {
+    const primary = await api
+      .post('/apps')
+      .send({ url: APP_STORE_URL })
+      .expect(201);
+    const { id } = primary.body as AppDetail;
+    const storeAppId = '1587548217';
+    const keyword = await prisma.keyword.create({
+      data: { text: '家計簿', store: Store.APP_STORE, country: 'jp' },
+    });
+    await prisma.trackedKeyword.create({
+      data: { appId: id, keywordId: keyword.id, source: 'MANUAL' },
+    });
+    await prisma.serpEntry.create({
+      data: {
+        keywordId: keyword.id,
+        storeAppId,
+        title: 'Rival',
+        position: 3,
+        date: new Date(utcDateKey()),
+      },
+    });
+    registry.missingAppleMarket = 'us';
+    registry.getAppCalls = [];
+
+    const added = await api
+      .post(`/apps/${id}/competitors`)
+      .send({ url: storeAppId })
+      .expect(201);
+
+    expect(registry.getAppCalls).toEqual([
+      { storeAppId, country: 'us' },
+      { storeAppId, country: 'jp' },
+    ]);
+    const list = await api
+      .get(`/apps/${id}/competitors?country=jp`)
+      .expect(200);
+    expect(list.body).toMatchObject([
+      {
+        id: (added.body as CompetitorItem).id,
+        markets: ['jp'],
+        latestSnapshot: { country: 'jp' },
+      },
+    ]);
+  });
+
+  it('tracks a new competitor in the requested market and reuses its record in another', async () => {
+    const response = await api
+      .post('/apps')
+      .send({ url: APP_STORE_URL })
+      .expect(201);
+    const { id } = response.body as AppDetail;
+    const path = `/apps/${id}/competitors`;
+    const url = '1587548217';
+    registry.getAppCalls = [];
+    const first = await api.post(path).send({ url, country: 'kr' }).expect(201);
+    const second = await api
+      .post(path)
+      .send({ url, country: 'jp' })
+      .expect(201);
+    expect((second.body as CompetitorItem).id).toBe(
+      (first.body as CompetitorItem).id,
+    );
+    expect(registry.getAppCalls).toEqual([{ storeAppId: url, country: 'kr' }]);
+    expect((await api.get(path).expect(200)).body).toMatchObject([
+      { markets: ['jp', 'kr'], latestSnapshot: { country: 'kr' } },
+    ]);
   });
 
   it('says whether the app is a competitor', async () => {

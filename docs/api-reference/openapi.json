@@ -6823,6 +6823,88 @@
         ]
       }
     },
+    "/apps/{id}/competitors/{competitorId}/markets": {
+      "post": {
+        "operationId": "CompetitorsController_trackMarket",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "competitorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "pattern": "^[a-z]{2}$",
+              "example": "kr",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Track an existing competitor in this market",
+        "tags": [
+          "competitors"
+        ]
+      },
+      "delete": {
+        "operationId": "CompetitorsController_untrackMarket",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "competitorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "pattern": "^[a-z]{2}$",
+              "example": "kr",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Stop tracking a competitor in this market",
+        "tags": [
+          "competitors"
+        ]
+      }
+    },
     "/apps/{id}/competitors/{competitorId}": {
       "delete": {
         "operationId": "CompetitorsController_remove",
@@ -9136,6 +9218,11 @@
           "url": {
             "type": "string",
             "example": "https://apps.apple.com/us/app/rival-app/id1234567890"
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$",
+            "example": "kr"
           }
         },
         "required": [

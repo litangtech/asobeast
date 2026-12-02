@@ -12,6 +12,7 @@ import {
   utcDayOf,
 } from '@asobeast/shared';
 import { QuotaService } from '../auth/quota.service';
+import { competitorMarkets } from '../competitors/competitor-markets';
 import { PrismaService } from '../prisma/prisma.service';
 import { classifyBuckets } from './buckets';
 import { trackedKeywordClasses } from './keyword-classes';
@@ -163,11 +164,25 @@ export class KeywordsService {
   async compare(appId: string, onlyGaps: boolean): Promise<KeywordComparison> {
     await ensureApp(this.prisma, appId);
 
-    const competitors = await this.prisma.app.findMany({
+    const rivals = await this.prisma.app.findMany({
       where: { primaryAppId: appId },
-      select: { id: true, name: true },
+      select: {
+        id: true,
+        name: true,
+        country: true,
+        ratingGrowthOf: {
+          where: { appId },
+          select: { country: true, deletedAt: true },
+          orderBy: { country: 'asc' },
+        },
+      },
       orderBy: { createdAt: 'asc' },
     });
+    const competitors = rivals.map(({ id, name, country, ratingGrowthOf }) => ({
+      id,
+      name,
+      markets: competitorMarkets(country, ratingGrowthOf),
+    }));
 
     const tracked = await this.prisma.trackedKeyword.findMany({
       where: { appId, active: true },
@@ -198,7 +213,15 @@ export class KeywordsService {
     const rows = tracked.map((row) => {
       const you = latest.get(positionKey(appId, row.keywordId)) ?? null;
       const positions: Record<string, number | null> = {};
+      const eligible = [appId];
+      const outOfMarket: string[] = [];
       for (const competitor of competitors) {
+        if (!competitor.markets.includes(row.keyword.country)) {
+          outOfMarket.push(competitor.id);
+          positions[competitor.id] = null;
+          continue;
+        }
+        eligible.push(competitor.id);
         positions[competitor.id] =
           latest.get(positionKey(competitor.id, row.keywordId)) ?? null;
       }
@@ -212,7 +235,8 @@ export class KeywordsService {
         you,
         positions,
         gap: isGap(you, positions),
-        unchecked: uncheckedApps(latest, appIds, row.keywordId),
+        unchecked: uncheckedApps(latest, eligible, row.keywordId),
+        ...(outOfMarket.length ? { outOfMarket } : {}),
       };
     });
 

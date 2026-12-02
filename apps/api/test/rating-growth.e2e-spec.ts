@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@prisma/client';
 import type {
   CompetitorItem,
+  KeywordComparison,
   RatingGrowthEvent,
   RatingGrowthReport,
 } from '@asobeast/shared';
@@ -197,7 +198,7 @@ describe('Rating growth (e2e)', () => {
 
     expect(await markets()).toEqual(['us']);
     await api.post(`${binding}?country=cn`).expect(204);
-    expect(await markets()).toEqual(['cn']);
+    expect(await markets()).toEqual(['cn', 'us']);
     await api.post(`${binding}?country=us`).expect(204);
     await api
       .patch(`${binding}?country=us`)
@@ -208,6 +209,64 @@ describe('Rating growth (e2e)', () => {
     expect(await markets()).toEqual(['cn']);
     await api.delete(`${binding}?country=cn`).expect(204);
     expect(await markets()).toEqual([]);
+  });
+
+  it('shares market changes between both pages and restricts keyword comparisons', async () => {
+    const library = `/apps/${ownId}/competitors`;
+    const market = (country: string) =>
+      `${library}/${rivalId}/markets?country=${country}`;
+    const report = (country: string) =>
+      api
+        .get(`/apps/${ownId}/rating-growth?${period}&country=${country}`)
+        .expect(200);
+    for (const country of ['us', 'kr']) {
+      const keyword = await prisma.keyword.create({
+        data: { text: 'timer', store: 'APP_STORE', country },
+      });
+      await prisma.trackedKeyword.create({
+        data: { appId: ownId, keywordId: keyword.id, source: 'MANUAL' },
+      });
+      await prisma.keywordRanking.create({
+        data: {
+          workspaceId: DEFAULT_WORKSPACE_ID,
+          appId: rivalId,
+          keywordId: keyword.id,
+          date: calendar('2026-06-02'),
+          position: 2,
+          depth: 100,
+        },
+      });
+    }
+    await api.post(market('kr')).expect(204);
+    await api.post(market('us')).expect(204);
+    expect((await report('kr')).body).toMatchObject({
+      competitors: [{ id: rivalId }],
+    });
+
+    await api
+      .delete(`/apps/${ownId}/rating-growth/competitors/${rivalId}?country=us`)
+      .expect(204);
+    expect((await api.get(library).expect(200)).body).toMatchObject([
+      { id: rivalId, markets: ['kr'] },
+    ]);
+    expect((await report('us')).body).toMatchObject({ competitors: [] });
+
+    const comparison = await api
+      .get(`/apps/${ownId}/keywords/compare`)
+      .expect(200);
+    const { rows } = comparison.body as KeywordComparison;
+    expect(rows.find(({ country }) => country === 'us')).toMatchObject({
+      positions: { [rivalId]: null },
+      gap: false,
+      outOfMarket: [rivalId],
+    });
+    expect(rows.find(({ country }) => country === 'kr')).toMatchObject({
+      positions: { [rivalId]: 2 },
+      gap: true,
+    });
+    expect(
+      await prisma.keywordRanking.count({ where: { appId: rivalId } }),
+    ).toBe(2);
   });
 
   it('uses lifetime ratings and sums downloads only in the selected market', async () => {
@@ -268,7 +327,7 @@ describe('Rating growth (e2e)', () => {
     ).not.toBeNull();
   });
 
-  it('lets a member read without allowing event changes or a collection run', async () => {
+  it('lets a member read without allowing market, event or collection changes', async () => {
     await prisma.user.updateMany({
       where: { email: OWNER.email },
       data: { role: 'member' },
@@ -277,6 +336,13 @@ describe('Rating growth (e2e)', () => {
       await api
         .get(`/apps/${ownId}/rating-growth?${period}&country=us`)
         .expect(200);
+      await api
+        .post(`/apps/${ownId}/competitors/${rivalId}/markets?country=kr`)
+        .expect(403);
+      await api
+        .post(`/apps/${ownId}/competitors`)
+        .send({ url: '9013', country: 'kr' })
+        .expect(403);
       await api
         .post(`/apps/${ownId}/rating-growth/events`)
         .send({ title: 'Blocked', type: 'release', start: '2026-06-02' })

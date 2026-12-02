@@ -145,6 +145,7 @@ export interface KeywordFieldSummary {
 export interface KeywordComparisonCompetitor {
   id: string;
   name: string | null;
+  markets?: string[];
 }
 
 export interface KeywordComparisonRow {
@@ -157,6 +158,7 @@ export interface KeywordComparisonRow {
   positions: Record<string, number | null>;
   gap: boolean;
   unchecked?: string[];
+  outOfMarket?: string[];
 }
 
 export interface KeywordComparison {

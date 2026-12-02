@@ -9,6 +9,7 @@ import { QuotaService } from '../auth/quota.service';
 import { KeywordsService } from '../keywords/keywords.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CompetitorsService } from './competitors.service';
+import type { CompetitorMarketsService } from './competitor-markets';
 import { gapEntry, PRIMARY, RIVAL } from './competitor-gaps.fixture';
 
 const appRow = (id: string, delistedAt: Date | null = null) => ({
@@ -40,6 +41,7 @@ const build = (delistedAt: Date | null, you: number | null = null) => {
     keywords as unknown as KeywordsService,
     {} as AppCaptureService,
     {} as QuotaService,
+    {} as CompetitorMarketsService,
   );
   return { prisma, service };
 };

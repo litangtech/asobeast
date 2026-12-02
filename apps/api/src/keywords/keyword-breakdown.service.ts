@@ -16,6 +16,7 @@ import {
   type LocalizedTexts,
 } from '../apps/listing-texts';
 import { shippedLocalizations } from '../apps/shipped-localizations';
+import { competitorInMarket } from '../competitors/competitor-markets';
 import { fieldPhrases } from '../metadata/listing-surfaces';
 import { PrismaService } from '../prisma/prisma.service';
 import { keywordWords } from './keyword-breakdown-fields';
@@ -66,7 +67,12 @@ export class KeywordBreakdownService {
     const { text, country: market } = tracked.keyword;
     const words = keywordWords(text);
     const apps = await this.prisma.app.findMany({
-      where: { OR: [{ id: appId }, { primaryAppId: appId }] },
+      where: {
+        OR: [
+          { id: appId },
+          { primaryAppId: appId, ...competitorInMarket(market) },
+        ],
+      },
       select: { id: true, name: true, iconUrl: true, country: true },
       orderBy: { createdAt: 'asc' },
     });

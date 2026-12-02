@@ -9,6 +9,11 @@ export const LATER_RELEASES: readonly Release[] = [
     changes: [
       {
         kind: "improved",
+        title: "Manage competitors by market",
+        text: "See where each competitor is tracked and add it to more markets from either Competitors or Rating growth. Keyword comparisons use the same markets.",
+      },
+      {
+        kind: "improved",
         title: "Deeper App Store charts",
         text: "See up to 200 places on iPhone charts, including grossing ranks by market on your app overview.",
       },

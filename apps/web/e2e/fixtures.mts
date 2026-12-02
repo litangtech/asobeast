@@ -1271,6 +1271,7 @@ export const APP_1_COMPETITORS: CompetitorItem[] = [
     store: "APP_STORE",
     name: "Rival Focus",
     iconUrl: null,
+    markets: ["us"],
     latestSnapshot: {
       id: "snap-comp-1",
       title: "Rival Focus",

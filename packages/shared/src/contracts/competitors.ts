@@ -73,4 +73,5 @@ export interface CompetitorAnalysis {
 
 export interface CompetitorAddRequest {
   url: string;
+  country?: string;
 }

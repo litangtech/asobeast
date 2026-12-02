@@ -1167,12 +1167,15 @@ export function invalidateRatingGrowth(client: QueryClient, id: string): void {
   void client.invalidateQueries({ queryKey: ratingGrowthKey(id) });
 }
 
-export function invalidateRatingGrowthCompetitors(
+export async function invalidateCompetitorMarkets(
   client: QueryClient,
   id: string,
-): void {
-  invalidateRatingGrowth(client, id);
-  void client.invalidateQueries({ queryKey: appKeys.competitors(id) });
+): Promise<void> {
+  await Promise.all([
+    client.invalidateQueries({ queryKey: ratingGrowthKey(id) }),
+    client.invalidateQueries({ queryKey: appKeys.competitors(id) }),
+    client.invalidateQueries({ queryKey: appKeys.compareRoot(id) }),
+  ]);
 }
 
 export function invalidateKeywords(client: QueryClient, id: string): void {

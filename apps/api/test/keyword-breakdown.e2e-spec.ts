@@ -319,6 +319,13 @@ describe('KeywordsController breakdown (e2e)', () => {
   });
 
   it('falls back to the home listing in another market', async () => {
+    const before = await breakdown(seeded.prim, seeded.deKeyword);
+    expect(before.apps.some(({ appId }) => appId === seeded.rival)).toBe(false);
+    await api
+      .post(
+        `/apps/${seeded.prim}/competitors/${seeded.rival}/markets?country=de`,
+      )
+      .expect(204);
     const result = await breakdown(seeded.prim, seeded.deKeyword);
     const rival = appOf(result, seeded.rival);
     expect(rival.listingCountry).toBe('us');

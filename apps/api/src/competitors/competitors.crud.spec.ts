@@ -13,7 +13,12 @@ import { DEFAULT_WORKSPACE_ID } from '../common/tenancy/default-workspace';
 import { PrismaService } from '../prisma/prisma.service';
 import { StoreProviderRegistry } from '../store-providers/store-provider.registry';
 import { ProxyEgress } from '../store-providers/egress/proxy-egress.service';
+import {
+  StoreAppNotFoundError,
+  StoreRequestError,
+} from '../store-providers/errors';
 import { CompetitorsService } from './competitors.service';
+import type { CompetitorMarketsService } from './competitor-markets';
 import { ScreenshotQueue } from '../screenshots/screenshot-queue';
 import { ScreenshotRecorder } from '../screenshots/screenshot-recorder';
 
@@ -110,6 +115,7 @@ describe('CompetitorsService.add', () => {
     };
     const prisma = {
       ...tx,
+      serpEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       app: {
         findFirst,
         findUnique,
@@ -139,6 +145,7 @@ describe('CompetitorsService.add', () => {
         get: (key: string) =>
           key === 'BILLING_ENABLED' ? billingEnabled : null,
       } as unknown as ConfigService<Env, true>),
+      {} as CompetitorMarketsService,
     );
     return { service, prisma, upsert, keywords, getApp, workspace };
   };
@@ -155,6 +162,64 @@ describe('CompetitorsService.add', () => {
     expect(createArg.primaryAppId).toBe('primary');
     expect(createArg.country).toBe('us');
     expect(keywords.syncFromSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('adds a discovered competitor in the market where it was seen if absent at home', async () => {
+    const { service, prisma, upsert, getApp, workspace } = buildDeps(0);
+    getApp.mockRejectedValueOnce(
+      new StoreAppNotFoundError(Store.APP_STORE, '999'),
+    );
+    prisma.serpEntry.findFirst.mockResolvedValue({
+      keyword: { country: 'jp' },
+    });
+    const spend = jest.fn().mockResolvedValue(undefined);
+
+    await workspace.run(DEFAULT_WORKSPACE_ID, () =>
+      service.add('primary', '999', spend),
+    );
+
+    expect(getApp.mock.calls).toEqual([
+      ['999', 'us'],
+      ['999', 'jp'],
+    ]);
+    expect(prisma.serpEntry.findFirst.mock.calls).toMatchObject([
+      [
+        {
+          where: {
+            storeAppId: '999',
+            keyword: {
+              store: Store.APP_STORE,
+              country: { not: 'us' },
+              tracked: { some: { appId: 'primary', active: true } },
+            },
+          },
+        },
+      ],
+    ]);
+    expect(upsert.mock.calls[0][0].create.country).toBe('jp');
+    expect(spend).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the storefront error if the app was never seen elsewhere', async () => {
+    const { service, getApp, workspace } = buildDeps(0);
+    const missing = new StoreAppNotFoundError(Store.APP_STORE, '999');
+    getApp.mockRejectedValueOnce(missing);
+
+    await expect(
+      workspace.run(DEFAULT_WORKSPACE_ID, () => service.add('primary', '999')),
+    ).rejects.toBe(missing);
+    expect(getApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not switch markets on a temporary store error', async () => {
+    const { service, prisma, getApp, workspace } = buildDeps(0);
+    const unavailable = new StoreRequestError(Store.APP_STORE, 'getApp', '503');
+    getApp.mockRejectedValueOnce(unavailable);
+
+    await expect(
+      workspace.run(DEFAULT_WORKSPACE_ID, () => service.add('primary', '999')),
+    ).rejects.toBe(unavailable);
+    expect(prisma.serpEntry.findFirst).not.toHaveBeenCalled();
   });
 
   it('rejects a competitor on a different store', async () => {

@@ -19,6 +19,7 @@ const IDENTITY_LOCK = 6_120_477;
 export interface CaptureOptions {
   primaryAppId?: string;
   admit?: QuotaAdmission;
+  onCaptured?: (tx: Prisma.TransactionClient, app: App) => Promise<void>;
 }
 
 @Injectable()
@@ -55,6 +56,17 @@ export class AppCaptureService {
     const captured = await this.prisma.withTransaction(async (tx) => {
       const persist = async () => {
         await this.serializeIdentity(tx, identity);
+        if (primaryAppId !== undefined) {
+          const existing = await tx.app.findFirst({
+            where: { primaryAppId, store, storeAppId, isCompetitor: true },
+            include: { snapshots: LATEST_HOME_LISTING },
+          });
+          if (existing) {
+            const { snapshots, ...app } = existing;
+            const [snapshot] = snapshots;
+            if (snapshot) return { app, snapshot };
+          }
+        }
         await this.assertFreeToClaim(identity, primaryAppId, tx);
         const tracked = await this.alreadyTracked(tx, identity);
         if (tracked) return tracked;
@@ -93,7 +105,9 @@ export class AppCaptureService {
         return { app, snapshot };
       };
 
-      return admit ? admit(tx, persist) : persist();
+      const result = await (admit ? admit(tx, persist) : persist());
+      await options.onCaptured?.(tx, result.app);
+      return result;
     });
 
     if (pending > 0) {
@@ -123,7 +137,7 @@ export class AppCaptureService {
     tx: Prisma.TransactionClient,
     identity: AppIdentity,
   ): Promise<number> {
-    const key = `${identity.workspaceId}~${identity.store}~${identity.storeAppId}~${identity.country}`;
+    const key = `${identity.workspaceId}~${identity.store}~${identity.storeAppId}`;
     return tx.$executeRaw`SELECT pg_advisory_xact_lock(${IDENTITY_LOCK}, hashtext(${key}))`;
   }
 

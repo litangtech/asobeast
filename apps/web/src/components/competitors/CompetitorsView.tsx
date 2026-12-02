@@ -6,9 +6,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { CollapsedSectionsProvider } from "@/components/layout/CollapsedSections";
 import { CollapsibleCard } from "@/components/layout/CollapsibleCard";
 import { KNOWN_SECTIONS } from "@/components/layout/known-sections";
-import { Skeleton } from "@/components/ui/skeleton";
 import { appDetailOptions, competitorsOptions } from "@/lib/queries";
-import { AddCompetitorForm } from "./AddCompetitorForm";
 import { BreakdownOpenerProvider } from "./breakdown-opener";
 import { ComparisonMatrix } from "./ComparisonMatrix";
 import { COMPETITOR_SECTION } from "./competitor-sections";
@@ -45,9 +43,6 @@ export function CompetitorsView({
             title={uiLabel("Track the apps you rank against")}
           >
             <div className="flex flex-col gap-6">
-              <Suspense fallback={<Skeleton className="h-9 w-full" />}>
-                <AddCompetitorForm id={id} />
-              </Suspense>
               <Suspense fallback={<CompetitorListSkeleton />}>
                 <CompetitorListSection id={id} />
               </Suspense>

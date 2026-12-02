@@ -86,14 +86,27 @@ export function ComparisonTable({
   const columns = useMemo(() => {
     const icons = new Map(competitors.map((item) => [item.id, item.iconUrl]));
     return comparisonColumns(
-      data.competitors.map((competitor) => ({
-        ...competitor,
-        iconUrl: icons.get(competitor.id) ?? null,
-      })),
+      data.competitors
+        .filter((competitor) =>
+          filters.country
+            ? (competitor.markets?.includes(filters.country) ?? true)
+            : competitor.markets?.length !== 0,
+        )
+        .map((competitor) => ({
+          ...competitor,
+          iconUrl: icons.get(competitor.id) ?? null,
+        })),
       openBreakdown,
       { appId, multiMarket },
     );
-  }, [appId, competitors, data.competitors, openBreakdown, multiMarket]);
+  }, [
+    appId,
+    competitors,
+    data.competitors,
+    filters.country,
+    openBreakdown,
+    multiMarket,
+  ]);
 
   const [visibility, setVisibility] = useStoredColumnVisibility(
     "comparison",

@@ -8,7 +8,10 @@ export async function growthListings(
   const [markets, rivals] = await Promise.all([
     prisma.ratingGrowthMarket.findMany({
       where: { appId, app: { delistedAt: null } },
-      select: { country: true, app: { select: { id: true, country: true } } },
+      select: {
+        country: true,
+        app: { select: { id: true, country: true, store: true } },
+      },
     }),
     prisma.ratingGrowthCompetitor.findMany({
       where: {
@@ -19,7 +22,7 @@ export async function growthListings(
       },
       select: {
         country: true,
-        competitor: { select: { id: true, country: true } },
+        competitor: { select: { id: true, country: true, store: true } },
       },
     }),
   ]);
@@ -28,9 +31,7 @@ export async function growthListings(
     ...markets.map(({ country, app }) => ({ country, app })),
     ...rivals.map(({ country, competitor }) => ({ country, app: competitor })),
   ].flatMap(({ country, app }) =>
-    app.country === country
-      ? []
-      : [{ id: app.id, store: 'APP_STORE', country }],
+    app.country === country ? [] : [{ id: app.id, store: app.store, country }],
   );
 }
 

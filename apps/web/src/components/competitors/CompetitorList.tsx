@@ -6,11 +6,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { toast } from "sonner";
-import type {
-  AppDetail,
-  CompetitorItem,
-  ListingMarket,
+import {
+  isStorefront,
+  type AppDetail,
+  type CompetitorItem,
+  type ListingMarket,
 } from "@asobeast/shared";
+import { useAuth } from "@/components/auth/use-auth";
 import { AppIcon } from "@/components/AppIcon";
 import { DelistedBadge } from "@/components/apps/DelistedBadge";
 import {
@@ -43,6 +45,7 @@ import {
 } from "@/lib/queries";
 import { countryParser } from "@/lib/search-params";
 import {
+  formatCountry,
   formatNumber,
   formatPrice,
   formatRating,
@@ -50,22 +53,31 @@ import {
 } from "@/lib/format";
 import { useSingleFlight } from "@/lib/single-flight";
 import { exportCompetitors } from "./competitor-csv";
+import { AddCompetitorForm } from "./AddCompetitorForm";
+import { CompetitorMarketManager, marketsOf } from "./CompetitorMarketManager";
 
 const REMOVE_CONTROL = 'button[aria-label^="Remove "]';
 const COMPETITOR_FIELD = "competitor-search";
 
 const removalSuccessor = (card: HTMLElement | null): HTMLElement | null =>
   siblingControl(card, REMOVE_CONTROL) ??
+  document.getElementById("add-competitor-market") ??
   document.getElementById(COMPETITOR_FIELD);
 
 function CompetitorCard({
   id,
   competitor,
   showMissingRating,
+  canManageMarkets,
+  canRemoveAll,
+  country,
 }: {
   id: string;
   competitor: CompetitorItem;
   showMissingRating: boolean;
+  canManageMarkets: boolean;
+  canRemoveAll: boolean;
+  country: string;
 }) {
   const { text: uiLabel } = useUiLanguage();
   const queryClient = useQueryClient();
@@ -100,6 +112,15 @@ function CompetitorCard({
               <Badge variant="secondary" className="w-fit">
                 {storeLabel(competitor.store)}
               </Badge>
+              {marketsOf(competitor).map((market) => (
+                <Badge
+                  key={market}
+                  variant="outline"
+                  title={formatCountry(market)}
+                >
+                  {market.toUpperCase()}
+                </Badge>
+              ))}
               {competitor.delistedAt ? (
                 <DelistedBadge since={competitor.delistedAt} />
               ) : null}
@@ -120,39 +141,52 @@ function CompetitorCard({
             {snapshot?.version ? <span>v{snapshot.version}</span> : null}
           </div>
         </div>
-        <AlertDialog
-          open={confirmOpen}
-          onOpenChange={closeUnlessPending(mutation.isPending, setConfirmOpen)}
-        >
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={uiLabel("Remove {0}", [name])}
-            >
-              <Trash2 />
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <UiText message="Remove" trailing />
-                {name}?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <UiText message="This removes" trailing />
-                {name}
-                <UiText message="from the comparison. Its keyword positions are recaptured only if you add it back." />
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <ConfirmActionFooter
-              pending={mutation.isPending}
-              label={uiLabel("Remove")}
-              pendingLabel="Removing…"
-              onConfirm={removeOnce}
-            />
-          </AlertDialogContent>
-        </AlertDialog>
+        {canManageMarkets && (
+          <CompetitorMarketManager
+            id={id}
+            store={competitor.store}
+            country={country}
+            competitor={competitor}
+          />
+        )}
+        {canRemoveAll && (
+          <AlertDialog
+            open={confirmOpen}
+            onOpenChange={closeUnlessPending(
+              mutation.isPending,
+              setConfirmOpen,
+            )}
+          >
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={uiLabel("Remove {0}", [name])}
+              >
+                <Trash2 />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  <UiText message="Remove" trailing />
+                  {name}?
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  <UiText message="This removes" trailing />
+                  {name}
+                  <UiText message="from the comparison. Its keyword positions are recaptured only if you add it back." />
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <ConfirmActionFooter
+                pending={mutation.isPending}
+                label={uiLabel("Remove")}
+                pendingLabel="Removing…"
+                onConfirm={removeOnce}
+              />
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
     </Card>
   );
@@ -246,14 +280,11 @@ export function CompetitorList({
 }) {
   const id = app.id;
   const { text } = useUiLanguage();
+  const { isOwner, isLoading } = useAuth();
   const [market, setMarket] = useQueryState("competitorMarket", countryParser);
   const entries = competitors.map((competitor) => ({
     competitor,
-    markets:
-      competitor.markets ??
-      (competitor.latestSnapshot?.country
-        ? [competitor.latestSnapshot.country]
-        : []),
+    markets: marketsOf(competitor),
   }));
   const counts = new Map<string, number>();
   for (const { markets } of entries) {
@@ -261,7 +292,8 @@ export function CompetitorList({
       counts.set(country, (counts.get(country) ?? 0) + 1);
     }
   }
-  const selected = counts.has(market) ? market : null;
+  const selected = isStorefront(app.store, market) ? market : null;
+  if (selected && !counts.has(selected)) counts.set(selected, 0);
   const marketRead = useQuery({
     ...competitorsOptions(id, selected ?? undefined),
     enabled: selected !== null,
@@ -285,6 +317,18 @@ export function CompetitorList({
 
   return (
     <div className="flex flex-col gap-3">
+      {!isLoading &&
+        (isOwner ? (
+          <div>
+            <CompetitorMarketManager
+              id={id}
+              store={app.store}
+              country={selected ?? app.country}
+            />
+          </div>
+        ) : (
+          <AddCompetitorForm id={id} />
+        ))}
       {competitors.length > 0 ? (
         <>
           <MarketPills
@@ -337,6 +381,9 @@ export function CompetitorList({
             id={id}
             competitor={competitor}
             showMissingRating={selected !== null && marketReady}
+            canManageMarkets={isOwner}
+            canRemoveAll={selected === null}
+            country={selected ?? app.country}
           />
         ))}
       </div>
