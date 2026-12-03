@@ -2,8 +2,8 @@ import { UiText } from "@/components/language/UiLanguage";
 import { Suspense } from "react";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
+import { ListingMarketPills } from "@/components/app-detail/ListingMarketPills";
 import { LocalizationSwitcher } from "@/components/app-detail/LocalizationSwitcher";
-import { MarketSwitcher } from "@/components/app-detail/MarketSwitcher";
 import { MarketSwitcherSkeleton } from "@/components/app-detail/skeletons";
 import { MetadataAuditView } from "@/components/metadata/MetadataAuditView";
 import { MetadataAuditSkeleton } from "@/components/metadata/skeletons";
@@ -89,7 +89,7 @@ export default async function MetadataPage({
       <div className="page-wide @container/metadata flex flex-col gap-8">
         <Suspense fallback={<MarketSwitcherSkeleton />}>
           <div className="flex flex-wrap items-center gap-4">
-            <MarketSwitcher id={id} />
+            <ListingMarketPills id={id} />
             <LocalizationSwitcher id={id} />
           </div>
         </Suspense>

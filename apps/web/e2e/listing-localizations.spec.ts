@@ -20,9 +20,10 @@ test("switches to the polish localization of the polish market", async ({
   await expect(page.getByText(POLISH_TITLE).first()).toBeVisible();
   await expect(page.getByText("Skup się na jednym zadaniu")).toBeVisible();
 
-  const market = page.getByRole("combobox", { name: "Listing market" });
-  await market.click();
-  await page.getByRole("option", { name: "US · United States (home)" }).click();
+  const market = page.getByRole("group", { name: "Listing market" });
+  await market.getByRole("button", { name: "PL" }).click();
+  await expect(page).toHaveURL(/localization=pl/);
+  await market.getByRole("button", { name: "US" }).click();
 
   await expect(page).not.toHaveURL(/localization=/);
   await expect(page.getByRole("combobox", { name: LOCALIZATION })).toHaveCount(

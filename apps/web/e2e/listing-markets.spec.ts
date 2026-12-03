@@ -1,8 +1,8 @@
 import { expect, test } from "./session.mts";
 
 const SWITCHER = "Listing market";
-const HOME = "US · United States (home)";
-const POLAND = "PL · Poland";
+const HOME = "US";
+const POLAND = "PL";
 
 test("shows no switcher for an app with one market", async ({ page }) => {
   await page.goto("/apps/app-2/metadata");
@@ -10,48 +10,53 @@ test("shows no switcher for an app with one market", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 2, name: "Keyword coverage" }),
   ).toBeVisible();
-  await expect(page.getByRole("combobox", { name: SWITCHER })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: SWITCHER })).toHaveCount(0);
 });
 
 test("lists the markets that have a listing", async ({ page }) => {
   await page.goto("/apps/app-1/metadata");
 
-  const switcher = page.getByRole("combobox", { name: SWITCHER });
-  await expect(switcher).toHaveText(HOME);
-  await switcher.click();
-  await expect(page.getByRole("option")).toHaveText([HOME, POLAND]);
+  const switcher = page.getByRole("group", { name: SWITCHER });
+  await expect(switcher.getByRole("button")).toHaveText([HOME, POLAND]);
+  await expect(switcher.getByRole("button", { name: HOME })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("renders the switcher in the server response", async ({ page }) => {
   const response = await page.request.get("/apps/app-1/metadata");
   const market = await page.request.get("/apps/app-1/metadata?market=pl");
 
-  expect(await response.text()).toContain(SWITCHER);
-  expect(await market.text()).toContain(POLAND);
+  expect(await response.text()).toContain('aria-label="Listing market"');
+  expect(await market.text()).toContain('aria-pressed="true" title="Poland"');
 });
 
 test("switching the market shows that listing and keeps it in the url", async ({
   page,
 }) => {
   await page.goto("/apps/app-1/metadata");
-  const switcher = page.getByRole("combobox", { name: SWITCHER });
+  const switcher = page.getByRole("group", { name: SWITCHER });
+  const poland = switcher.getByRole("button", { name: POLAND });
+  const home = switcher.getByRole("button", { name: HOME });
   const title = page
     .getByRole("textbox", { name: "Title", exact: true })
     .first();
 
-  await switcher.click();
-  await page.getByRole("option", { name: POLAND }).click();
+  await poland.click();
 
   await expect(page).toHaveURL(/market=pl/);
+  await expect(poland).toHaveAttribute("aria-pressed", "true");
   await expect(title).toHaveValue("Minutnik Skupienia");
   await expect(
     page.getByRole("table", { name: /^Keyword coverage/ }),
   ).toContainText("minutnik");
 
-  await switcher.click();
-  await page.getByRole("option", { name: HOME }).click();
+  await home.focus();
+  await page.keyboard.press("Space");
 
   await expect(page).not.toHaveURL(/market=/);
+  await expect(home).toHaveAttribute("aria-pressed", "true");
   await expect(title).toHaveValue("Focus Timer");
 });
 
@@ -73,7 +78,11 @@ test("falls back to the home listing for a market without one", async ({
   await expect(
     page.getByRole("textbox", { name: "Title", exact: true }).first(),
   ).toHaveValue("Focus Timer");
-  await expect(page.getByRole("combobox", { name: SWITCHER })).toHaveText(HOME);
+  await expect(
+    page
+      .getByRole("group", { name: SWITCHER })
+      .getByRole("button", { name: HOME }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("This app could not be loaded")).toHaveCount(0);
   await expect(
     page.getByText("Metadata audit is not available for this app yet."),
@@ -216,9 +225,10 @@ test("the screenshot captions follow the market", async ({ page }) => {
       .getByText("in screenshot text"),
   ).toBeAttached();
 
-  const switcher = page.getByRole("combobox", { name: SWITCHER });
-  await switcher.click();
-  await page.getByRole("option", { name: HOME }).click();
+  await page
+    .getByRole("group", { name: SWITCHER })
+    .getByRole("button", { name: HOME })
+    .click();
 
   await expect(strip.getByRole("listitem")).toHaveCount(4);
   await expect(strip.getByRole("listitem").first()).toContainText(

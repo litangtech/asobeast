@@ -261,8 +261,10 @@ test("shows a screenshot again after switching away from a market whose image fa
   const placeholder = await boxOf(page, "Screenshot 1, image unavailable");
   expect(Math.round(placeholder.height)).toBe(STRIP_HEIGHT);
 
-  await page.getByRole("combobox", { name: "Listing market" }).click();
-  await page.getByRole("option", { name: "PL · Poland" }).click();
+  await page
+    .getByRole("group", { name: "Listing market" })
+    .getByRole("button", { name: "PL" })
+    .click();
 
   await expect(page).toHaveURL(/market=pl/);
   await expect(

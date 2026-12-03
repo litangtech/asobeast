@@ -9,6 +9,11 @@ export const LATER_RELEASES: readonly Release[] = [
     changes: [
       {
         kind: "improved",
+        title: "Switch metadata markets in one click",
+        text: "Choose a market directly above the metadata fields, just as you do on the Keywords page.",
+      },
+      {
+        kind: "improved",
         title: "Manage competitors by market",
         text: "See where each competitor is tracked and add it to more markets from either Competitors or Rating growth. Keyword comparisons use the same markets.",
       },
