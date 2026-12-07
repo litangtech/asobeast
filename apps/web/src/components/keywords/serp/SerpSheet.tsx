@@ -43,6 +43,7 @@ import { SerpSummary } from "./SerpSummary";
 import { useSerpParams } from "./use-serp-params";
 
 type ActionsFor = (entry: SerpEntryItem, role: SerpRole) => ReactNode;
+type ProductMarket = { store: Store; country: string };
 
 function useSerpApp(appId: string) {
   const { data } = useQuery(appDetailOptions(appId));
@@ -61,11 +62,13 @@ function SerpResults({
   viewer,
   keyword,
   actionsFor,
+  productMarket,
 }: {
   snapshot: CapturedSerp;
   viewer: SerpViewer;
   keyword: TrackedKeywordItem | undefined;
   actionsFor: ActionsFor | undefined;
+  productMarket?: ProductMarket;
 }) {
   const { text: uiLabel } = useUiLanguage();
   const { entries, date } = snapshot;
@@ -95,6 +98,7 @@ function SerpResults({
           viewer={viewer}
           comparedTo={comparedTo}
           actionsFor={actionsFor}
+          productMarket={productMarket}
         />
       ) : null}
       {deeper.length > 0 ? (
@@ -107,6 +111,7 @@ function SerpResults({
           viewer={viewer}
           comparedTo={comparedTo}
           actionsFor={actionsFor}
+          productMarket={productMarket}
         />
       ) : null}
       {keptShort ? <SerpKeptShort /> : null}
@@ -170,6 +175,7 @@ function SerpBody({
         viewer={viewer}
         keyword={keyword}
         actionsFor={actionsFor}
+        productMarket={country ? { store, country } : undefined}
       />
     </>
   );
@@ -182,6 +188,7 @@ function SerpContent({
   viewer,
   keyword,
   actionsFor,
+  productMarket,
 }: {
   read: UseQueryResult<SerpSnapshot>;
   snapshot: SerpSnapshot | undefined;
@@ -189,6 +196,7 @@ function SerpContent({
   viewer: SerpViewer;
   keyword: TrackedKeywordItem | undefined;
   actionsFor: ActionsFor | undefined;
+  productMarket?: ProductMarket;
 }) {
   const { text: uiLabel } = useUiLanguage();
   if (failedRead(read)) {
@@ -219,6 +227,7 @@ function SerpContent({
         viewer={viewer}
         keyword={keyword}
         actionsFor={actionsFor}
+        productMarket={productMarket}
       />
     </div>
   );

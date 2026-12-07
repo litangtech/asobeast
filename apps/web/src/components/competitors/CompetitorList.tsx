@@ -34,6 +34,7 @@ import {
   InlineQueryError,
 } from "@/components/layout/InlineQueryError";
 import { MarketPills } from "@/components/layout/MarketPills";
+import { ProductPerspectiveDialog } from "@/components/products/ProductPerspectiveDialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { removeCompetitor } from "@/lib/api";
@@ -141,6 +142,16 @@ function CompetitorCard({
             {snapshot?.version ? <span>v{snapshot.version}</span> : null}
           </div>
         </div>
+        {competitor.storeAppId ? (
+          <ProductPerspectiveDialog
+            product={{
+              store: competitor.store,
+              storeAppId: competitor.storeAppId,
+            }}
+            country={country}
+            title={competitor.name ?? uiLabel("Untitled app")}
+          />
+        ) : null}
         {canManageMarkets && (
           <CompetitorMarketManager
             id={id}
@@ -266,6 +277,11 @@ function OwnAppCard({
             </div>
           )}
         </div>
+        <ProductPerspectiveDialog
+          product={{ store: app.store, storeAppId: app.storeAppId }}
+          country={market ?? app.country}
+          title={app.name ?? text("Untitled app")}
+        />
       </div>
     </Card>
   );

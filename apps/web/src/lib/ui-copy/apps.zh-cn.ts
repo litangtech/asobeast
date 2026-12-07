@@ -41,6 +41,21 @@ export const APPS: Readonly<Record<string, string>> = {
   "If it is gone for good, {0}": "如果它永远消失的话 {0}",
   Localization: "本地化",
   "Listing market": "上市市场",
+  "Search by market name or code": "搜索地区名称或代码",
+  "No matching markets": "没有匹配的地区",
+  "Listing language": "商店页面语言",
+  "Storefront default": "市场默认语言",
+  "Product perspective": "产品透视图",
+  "View product metadata for {0}": "查看 {0} 的产品元数据",
+  "Open full page": "在独立页面打开",
+  "Read from the store on {0}": "商店读取时间 {0}",
+  "No text available": "暂无文案",
+  "Loading product metadata…": "正在加载产品元数据…",
+  "This product is unavailable in the selected storefront.":
+    "该产品在所选市场不可用。",
+  "Could not load product metadata": "无法加载产品元数据",
+  "The store may return its default listing when the requested language is unavailable.":
+    "所选语言不可用时，应用商店可能返回该市场的默认文案。",
   "All markets": "所有市场",
   "Not listed in iPhone search": "未在 iPhone 搜索中列出",
   "This app is not available on iPhone, and AsoBeast reads iPhone search, so its keywords are never found within the checked depth and its visibility stays at 0.":

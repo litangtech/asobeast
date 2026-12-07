@@ -28,11 +28,26 @@ export interface ListingMarket {
 export interface CompetitorItem {
   id: string;
   store: Store;
+  storeAppId?: string;
   name: string | null;
   iconUrl: string | null;
   latestSnapshot: AppSnapshotSummary | null;
   delistedAt?: string | null;
   markets?: string[];
+}
+
+export interface ProductListing {
+  title: string;
+  subtitle: string | null;
+  shortDescription: string | null;
+  description: string;
+  releaseNotes: string | null;
+  iconUrl: string | null;
+  version: string | null;
+  country: string;
+  localization: string | null;
+  capturedAt: string;
+  source: 'snapshot' | 'store';
 }
 
 export interface AppGroupMember {

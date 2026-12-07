@@ -52,7 +52,17 @@ test("shows tracked markets and lets an existing competitor join another market"
   await card.getByRole("button", { name: "Manage markets" }).click();
   const dialog = page.getByRole("dialog", { name: "Manage markets" });
   await dialog.getByRole("combobox", { name: "Competitor market" }).click();
-  await page.getByRole("option", { name: "South Korea" }).click();
+  const search = page.getByRole("combobox", {
+    name: "Search by market name or code",
+  });
+  await expect(search).toBeFocused();
+  await search.fill("Mexico");
+  await expect(page.getByRole("option", { name: "MX Mexico" })).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: "KR South Korea" }),
+  ).toHaveCount(0);
+  await search.fill("KR");
+  await page.getByRole("option", { name: "KR South Korea" }).click();
   await dialog.getByRole("button", { name: "Track in this market" }).click();
   await expect(
     dialog.getByRole("button", { name: "Remove from this market" }),

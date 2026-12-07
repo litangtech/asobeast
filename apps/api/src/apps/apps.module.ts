@@ -27,6 +27,8 @@ import { MarketSeedController } from './market-seed.controller';
 import { MarketSeedService } from './market-seed.service';
 import { MarketSuggestionsController } from './market-suggestions.controller';
 import { MarketSuggestionsService } from './market-suggestions.service';
+import { ProductListingController } from './product-listing.controller';
+import { ProductListingService } from './product-listing.service';
 import { StoreSearchController } from './store-search.controller';
 import { StoreSearchService } from './store-search.service';
 import { SubtitleBackfill } from './subtitle-backfill.service';
@@ -54,6 +56,7 @@ import { SubtitleBackfill } from './subtitle-backfill.service';
     LocalizationDetectionController,
     MarketSeedController,
     MarketSuggestionsController,
+    ProductListingController,
     StoreSearchController,
   ],
   providers: [
@@ -70,6 +73,7 @@ import { SubtitleBackfill } from './subtitle-backfill.service';
     MarketLocalizationRecorder,
     MarketSeedService,
     MarketSuggestionsService,
+    ProductListingService,
     StoreSearchService,
     SubtitleBackfill,
   ],

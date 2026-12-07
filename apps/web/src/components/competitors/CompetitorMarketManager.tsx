@@ -2,16 +2,12 @@
 
 import { Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  APP_STORE_STOREFRONTS,
-  GOOGLE_PLAY_STOREFRONTS,
-  type CompetitorItem,
-  type Store,
-} from "@asobeast/shared";
+import type { CompetitorItem, Store } from "@asobeast/shared";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { UiCountry } from "@/components/language/UiFormat";
 import { UiText, useUiLanguage } from "@/components/language/UiLanguage";
+import { SearchableMarketSelect } from "@/components/SearchableMarketSelect";
 import {
   InlineQueryError,
   failedRead,
@@ -140,8 +136,6 @@ function MarketEditor({
     onError: (error) => toast.error(error.message),
   });
   const change = useSingleFlight(mutation);
-  const shops =
-    store === "APP_STORE" ? APP_STORE_STOREFRONTS : GOOGLE_PLAY_STOREFRONTS;
   const canAdd = competitorId
     ? tracked && !memberships.includes(country)
     : available.some((app) => app.id === chosen);
@@ -178,24 +172,15 @@ function MarketEditor({
           ))}
         </div>
       )}
-      <Select
+      <SearchableMarketSelect
+        store={store}
         value={country}
-        onValueChange={(next) => {
+        label={text("Competitor market")}
+        onChange={(next) => {
           setCountry(next);
           setChosen("");
         }}
-      >
-        <SelectTrigger aria-label={text("Competitor market")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {shops.map((code) => (
-            <SelectItem key={code} value={code}>
-              <UiCountry code={code} />
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      />
       {failedRead(read) && (
         <InlineQueryError
           message={text("Could not load competitors")}

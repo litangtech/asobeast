@@ -70,11 +70,14 @@ export function latestListingIn(
   } as const;
 }
 
-export function latestListingForAppMarket(market: string) {
+export function latestListingForAppMarket(
+  market: string,
+  localization: string | null = null,
+) {
   return {
     ...LATEST_HOME_LISTING,
     where: {
-      localization: HOME_LISTING.localization,
+      localization,
       OR: [
         { country: null, app: { country: market } },
         { country: market, app: { country: { not: market } } },

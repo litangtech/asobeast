@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import type { SerpEntryItem } from "@asobeast/shared";
+import type { SerpEntryItem, Store } from "@asobeast/shared";
 import { serpRole, type SerpRole, type SerpViewer } from "./serp-csv";
 import { SerpRow } from "./SerpRow";
 
@@ -41,12 +41,14 @@ export function SerpList({
   viewer,
   comparedTo,
   actionsFor,
+  productMarket,
 }: {
   heading: string;
   entries: readonly SerpEntryItem[];
   viewer: SerpViewer;
   comparedTo: string | null;
   actionsFor?: (entry: SerpEntryItem, role: SerpRole) => ReactNode;
+  productMarket?: { store: Store; country: string };
 }) {
   const keys = serpRowKeys(entries);
   return (
@@ -61,6 +63,7 @@ export function SerpList({
               role={role}
               comparedTo={comparedTo}
               actions={actionsFor?.(entry, role)}
+              productMarket={productMarket}
             />
           );
         })}

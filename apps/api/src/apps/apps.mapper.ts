@@ -119,6 +119,7 @@ export function toCompetitorItem(
   return {
     id: app.id,
     store: app.store,
+    storeAppId: app.storeAppId,
     name: app.name,
     iconUrl: app.iconUrl,
     delistedAt: delistedAt(app),

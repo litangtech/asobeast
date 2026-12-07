@@ -76,6 +76,57 @@ async function openStudyTimer(page: Page): Promise<Locator> {
   return sheet;
 }
 
+test("opens a search result as a product perspective and switches market and language", async ({
+  page,
+}) => {
+  await page.route("**/api/backend/store/product-listing?*", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const country = query.get("country");
+    const localization = query.get("localization");
+    return route.fulfill({
+      status: 200,
+      json: {
+        title: SERP_TRACKABLE.title,
+        subtitle: null,
+        shortDescription: null,
+        description: `Listing copy for ${country} / ${localization ?? "default"}`,
+        releaseNotes: null,
+        iconUrl: null,
+        version: "1.0",
+        country,
+        localization,
+        capturedAt: new Date().toISOString(),
+        source: "store",
+      },
+    });
+  });
+  const result = rowAt(await openStudyTimer(page), SERP_TRACKABLE.position);
+  await result
+    .getByRole("button", { name: SERP_TRACKABLE.title, exact: true })
+    .click();
+
+  const product = page.getByRole("dialog", { name: "Product perspective" });
+  await expect(
+    product.getByText("Listing copy for us / default"),
+  ).toBeVisible();
+  await product.getByRole("combobox", { name: "Listing market" }).click();
+  await page
+    .getByRole("combobox", { name: "Search by market name or code" })
+    .fill("Germany");
+  await page.getByRole("option", { name: "DE Germany" }).click();
+  await expect(
+    product.getByText("Listing copy for de / default"),
+  ).toBeVisible();
+  await product.getByRole("combobox", { name: "Listing language" }).click();
+  await page.getByRole("option", { name: "German", exact: true }).click();
+  await expect(product.getByText("Listing copy for de / de")).toBeVisible();
+  await product.getByRole("link", { name: "Open full page" }).click();
+  await expect(page).toHaveURL(
+    /\/products\/APP_STORE\/777000012\?country=de&localization=de$/,
+  );
+  await expect(page.getByText("Listing copy for de / de")).toBeVisible();
+});
+
 test("draws the loading state at the geometry of the loaded sheet", async ({
   page,
 }) => {

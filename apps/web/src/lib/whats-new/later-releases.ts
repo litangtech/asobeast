@@ -8,6 +8,16 @@ export const LATER_RELEASES: readonly Release[] = [
     summary: "Choose English or Simplified Chinese in Settings.",
     changes: [
       {
+        kind: "new",
+        title: "Read product listings across markets",
+        text: "Open an app from keyword search results or the competitor list to read its store description in another market or language.",
+      },
+      {
+        kind: "improved",
+        title: "Find a market when adding a competitor",
+        text: "Search by market name or country code in the competitor market picker.",
+      },
+      {
         kind: "improved",
         title: "Switch metadata markets in one click",
         text: "Choose a market directly above the metadata fields, just as you do on the Keywords page.",

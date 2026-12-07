@@ -27,9 +27,16 @@ test("adds an existing competitor through the shared market picker", async ({
     .getByRole("button", { name: "Add competitor", exact: true })
     .click();
   const dialog = page.getByRole("dialog", { name: "Add competitor" });
-  await expect(
-    dialog.getByRole("combobox", { name: "Competitor market" }),
-  ).toHaveText("South Korea");
+  const market = dialog.getByRole("combobox", { name: "Competitor market" });
+  await expect(market).toHaveText("South Korea");
+  await market.click();
+  const search = page.getByRole("combobox", {
+    name: "Search by market name or code",
+  });
+  await search.fill("no-match-market");
+  await expect(page.getByText("No matching markets")).toBeVisible();
+  await search.fill("韩国");
+  await page.getByRole("option", { name: "KR South Korea" }).click();
   await dialog.getByRole("combobox", { name: "Competitor library" }).click();
   await page.getByRole("option", { name: "Rival Focus" }).click();
   const added = page.waitForRequest(

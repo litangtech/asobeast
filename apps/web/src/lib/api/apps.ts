@@ -4,9 +4,11 @@ import type {
   AppImportRequest,
   AppLinkRequest,
   AppListItem,
+  AppStoreLocalization,
   ListingMarket,
   MarketAvailabilityResult,
   MarketSuggestionsResult,
+  ProductListing,
   Store,
   StoreSearchResult,
 } from "@asobeast/shared";
@@ -22,6 +24,17 @@ export function getApp(id: string, country?: string): Promise<AppDetail> {
 
 export function getListingMarkets(id: string): Promise<ListingMarket[]> {
   return apiFetch<ListingMarket[]>(`/apps/${id}/listing-markets`);
+}
+
+export function getProductListing(
+  store: Store,
+  storeAppId: string,
+  country: string,
+  localization: AppStoreLocalization | null,
+): Promise<ProductListing> {
+  const params = new URLSearchParams({ store, storeAppId, country });
+  if (localization) params.set("localization", localization);
+  return apiFetch<ProductListing>(withQuery("/store/product-listing", params));
 }
 
 export function importApp(url: string, country?: string): Promise<AppDetail> {

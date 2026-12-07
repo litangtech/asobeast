@@ -1,7 +1,8 @@
 import { UiText } from "@/components/language/UiLanguage";
 import type { ReactNode } from "react";
 import { Star } from "lucide-react";
-import type { SerpEntryItem } from "@asobeast/shared";
+import type { SerpEntryItem, Store } from "@asobeast/shared";
+import { ProductPerspectiveDialog } from "@/components/products/ProductPerspectiveDialog";
 import { AppIcon } from "@/components/AppIcon";
 import { MatchedText } from "@/components/keyword-match/MatchedText";
 import { MovementCell } from "@/components/movement/MovementCell";
@@ -66,17 +67,19 @@ export function SerpAppText({
   segments,
   developer,
   role,
+  titleContent,
 }: {
   title: string;
   segments?: SerpEntryItem["titleSegments"];
   developer: string | null;
   role: SerpRole;
+  titleContent?: ReactNode;
 }) {
   return (
     <div className="col-start-3 row-start-1 flex min-w-0 flex-col gap-0.5">
       <span dir="auto" className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span translate="no" className="font-medium wrap-anywhere">
-          <MatchedText segments={segments} fallback={title} />
+          {titleContent ?? <MatchedText segments={segments} fallback={title} />}
         </span>
         <RoleBadge role={role} />
       </span>
@@ -98,11 +101,13 @@ export function SerpRow({
   role,
   comparedTo,
   actions,
+  productMarket,
 }: {
   entry: SerpEntryItem;
   role: SerpRole;
   comparedTo: string | null;
   actions?: ReactNode;
+  productMarket?: { store: Store; country: string };
 }) {
   return (
     <li
@@ -134,6 +139,29 @@ export function SerpRow({
         segments={entry.titleSegments}
         developer={entry.developer}
         role={role}
+        titleContent={
+          productMarket ? (
+            <ProductPerspectiveDialog
+              product={{
+                store: productMarket.store,
+                storeAppId: entry.storeAppId,
+              }}
+              country={productMarket.country}
+              title={entry.title}
+              trigger={
+                <button
+                  type="button"
+                  className="cursor-pointer text-left underline-offset-4 hover:underline focus-visible:underline"
+                >
+                  <MatchedText
+                    segments={entry.titleSegments}
+                    fallback={entry.title}
+                  />
+                </button>
+              }
+            />
+          ) : undefined
+        }
       />
       <Rating average={entry.ratingAvg} count={entry.ratingCount} />
       {actions ? (
