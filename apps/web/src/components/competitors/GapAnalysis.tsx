@@ -5,12 +5,12 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useQueryState, useQueryStates } from "nuqs";
 import { utcDayOf, type CompetitorGaps } from "@asobeast/shared";
-import { SelectFilter } from "@/components/data-table/SelectFilter";
 import {
   failedRead,
   InlineQueryError,
 } from "@/components/layout/InlineQueryError";
 import { CollapsibleCard } from "@/components/layout/CollapsibleCard";
+import { MarketPills } from "@/components/layout/MarketPills";
 import { Tabs, TabsList, TabsOption } from "@/components/ui/tabs";
 import { formatCountry } from "@/lib/format";
 import {
@@ -32,7 +32,7 @@ import {
   gapTabParser,
 } from "@/lib/search-params";
 import { useOpenBreakdown } from "./breakdown-opener";
-import { ALL_MARKETS, gapMarkets, marketOptions } from "./comparison-markets";
+import { gapMarkets } from "./comparison-markets";
 import { COMPETITOR_SECTION } from "./competitor-sections";
 import { GapEmpty } from "./GapEmpty";
 import { GapHelp } from "./GapHelp";
@@ -90,17 +90,16 @@ function GapLists({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {markets.length > 1 ? (
-          <SelectFilter
-            title={uiLabel("Gap market")}
-            value={country === "" ? ALL_MARKETS : country}
-            options={marketOptions(markets)}
-            onChange={(next) =>
-              void setParams({ country: next === ALL_MARKETS ? null : next })
-            }
-          />
-        ) : null}
+      {markets.length > 1 ? (
+        <MarketPills
+          ariaLabel={uiLabel("Gap market")}
+          allLabel={uiLabel("All")}
+          markets={markets.map((country) => ({ country }))}
+          value={country || null}
+          onChange={(next) => void setParams({ country: next })}
+        />
+      ) : null}
+      <div className="flex min-w-0">
         <Tabs
           value={tab}
           onValueChange={(next) => void setTab(next as GapTab)}

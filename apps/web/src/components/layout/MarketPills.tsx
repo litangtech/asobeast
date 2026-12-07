@@ -32,6 +32,12 @@ export function MarketPills({
   allLabel?: string;
   allCount?: number;
 }) {
+  const total =
+    allCount ??
+    (markets.some((entry) => entry.count !== undefined)
+      ? markets.reduce((sum, entry) => sum + (entry.count ?? 0), 0)
+      : undefined);
+
   return (
     <div
       role="group"
@@ -46,10 +52,9 @@ export function MarketPills({
           className={pill(value === null)}
         >
           <span className="font-medium">{allLabel}</span>
-          <span className={count(value === null)}>
-            {allCount ??
-              markets.reduce((sum, entry) => sum + (entry.count ?? 0), 0)}
-          </span>
+          {total === undefined ? null : (
+            <span className={count(value === null)}>{total}</span>
+          )}
         </button>
       ) : null}
       {markets.map((entry) => {

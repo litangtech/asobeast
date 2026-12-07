@@ -166,21 +166,33 @@ test("says why a keyword is threatened and how far you lead", async ({
   await expect(rowOf(page, "focus timer")).toContainText("Rival Focus");
 });
 
-test("filters the lists by market", async ({ page }) => {
+test("filters the lists with visible market pills on a narrow screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
   await open(page);
+  const analysisRequests: string[] = [];
+  page.on("request", (request) => {
+    const pathname = new URL(request.url()).pathname;
+    if (pathname.endsWith("/competitors/analysis")) {
+      analysisRequests.push(pathname);
+    }
+  });
 
-  await section(page)
-    .getByRole("combobox", { name: "Filter by gap market" })
-    .click();
-  const options = await page.getByRole("option").allTextContents();
-  expect(options).toEqual([
-    "All markets",
-    "United States",
-    "Germany",
-    "Poland",
+  const markets = section(page).getByRole("group", { name: "Gap market" });
+  const all = markets.getByRole("button", { name: "All" });
+  const germany = markets.getByRole("button", { name: "DE" });
+  const poland = markets.getByRole("button", { name: "PL" });
+  await expect(markets.getByRole("button")).toHaveText([
+    "All",
+    "US",
+    "DE",
+    "PL",
   ]);
+  await expect(all).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("option", { name: "Germany" }).click();
+  await germany.click();
+  await expect(germany).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/[?&]gapCountry=de/);
   for (const name of [
     "Keyword gaps (0)",
@@ -191,13 +203,17 @@ test("filters the lists by market", async ({ page }) => {
     await expect(tab(page, name)).toBeVisible();
   }
 
-  await section(page)
-    .getByRole("combobox", { name: "Filter by gap market" })
-    .click();
-  await page.getByRole("option", { name: "Poland" }).click();
+  await poland.click();
+  await expect(poland).toHaveAttribute("aria-pressed", "true");
   await expect(section(page)).toContainText(
     "Your competitors have not been checked in Poland yet.",
   );
+
+  await all.click();
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(page).not.toHaveURL(/gapCountry=/);
+  await expect(tab(page, "Keyword gaps (4)")).toBeVisible();
+  expect(analysisRequests).toEqual([]);
 });
 
 test("searches and sorts with keys of its own", async ({ page }) => {

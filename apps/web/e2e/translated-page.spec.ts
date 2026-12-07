@@ -870,8 +870,10 @@ test("a translated gap analysis switches its tabs and market", async ({
   await translateText(page);
   await winnable.click();
   await section.getByRole("tab", { name: /^threats/i }).click();
-  await section.getByRole("combobox", { name: "Filter by gap market" }).click();
-  await page.getByRole("option", { name: /germany/i }).click();
+  await section
+    .getByRole("group", { name: "Gap market" })
+    .getByRole("button", { name: "DE" })
+    .click();
 
   await expect(page).toHaveURL(/gapCountry=de/);
   await expect(section.getByRole("tab", { name: /\(1\)$/ })).toBeVisible();
