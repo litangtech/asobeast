@@ -5664,6 +5664,7 @@ export const METADATA_AUDIT_PL: MetadataAuditResult = {
   appId: "app-1",
   store: "APP_STORE",
   country: "pl",
+  listingCapturedAt: "2026-12-09T04:08:39.000Z",
   fields: [
     {
       field: "title",
@@ -5762,6 +5763,7 @@ export const INITIAL_LOCALIZATION_SEEDS: Record<string, LocalizationSeed> = {
 export const METADATA_AUDIT_PL_LOCALIZED: MetadataAuditResult = {
   ...METADATA_AUDIT_PL,
   localization: "pl",
+  listingCapturedAt: "2026-12-09T04:09:41.000Z",
   fields: METADATA_AUDIT_PL.fields.flatMap((field) => {
     if (field.field === "title") {
       return [

@@ -28,12 +28,17 @@ const tracked = (text: string, country: string): TrackedKeywordItem => ({
   serpVolatility7d: null,
 });
 
-const listing = (id: string, title: string) => ({
+const listing = (
+  id: string,
+  title: string,
+  capturedAt = new Date('2026-12-09T04:08:39.000Z'),
+) => ({
   id,
   title,
   subtitle: null,
   summary: null,
   description: '',
+  capturedAt,
 });
 
 const shot = (snapshotId: string, position: number, caption: string) => ({
@@ -143,6 +148,7 @@ describe('MetadataService.audit', () => {
     const result = await service.audit('app_1');
 
     expect(appSnapshot.findFirst).toHaveBeenCalledTimes(2);
+    expect(result.listingCapturedAt).toBe('2026-12-09T04:08:39.000Z');
     expect(snapshotScreenshot.findMany).toHaveBeenCalledTimes(1);
     expect(snapshotScreenshot.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -184,7 +190,11 @@ describe('MetadataService.audit', () => {
     const { service } = build(Store.APP_STORE, {
       listings: {
         home: listing('snap_us', 'Where Am I? GeoGuess Map Quiz'),
-        'home:pl': listing('snap_us_pl', 'Where Am I? Quiz Geograficzny'),
+        'home:pl': listing(
+          'snap_us_pl',
+          'Where Am I? Quiz Geograficzny',
+          new Date('2026-12-09T04:08:41.000Z'),
+        ),
       },
       tracked: [tracked('quiz geograficzny', 'pl')],
       country: 'pl',
@@ -193,6 +203,7 @@ describe('MetadataService.audit', () => {
     const result = await service.audit('app_1', undefined, 'pl');
 
     expect(result.localization).toBe('pl');
+    expect(result.listingCapturedAt).toBe('2026-12-09T04:08:41.000Z');
 
     expect(result.keywordFieldSuggestion).toMatchObject({
       localization: 'pl',

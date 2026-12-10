@@ -10,7 +10,11 @@ export class MetadataController {
   constructor(private readonly metadata: MetadataService) {}
 
   @Get('audit')
-  @ApiOperation({ summary: 'Metadata lint and keyword coverage matrix' })
+  @ApiOperation({
+    summary: 'Metadata lint and keyword coverage matrix',
+    description:
+      'listingCapturedAt is the capture time of the public store listing used for the selected storefront and localization. It is null when no listing has been captured.',
+  })
   audit(
     @Param('id') id: string,
     @Query() query: ListingQueryDto,

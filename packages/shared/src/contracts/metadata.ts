@@ -49,6 +49,7 @@ export interface MetadataAuditResult {
   coverage: KeywordCoverageRow[];
   keywordFieldSuggestion: KeywordFieldSuggestion | null;
   screenshotText?: ScreenshotTextState | null;
+  listingCapturedAt?: string | null;
   country?: string;
   localization?: string;
 }

@@ -135,6 +135,7 @@ export class MetadataService {
       ...(screenshotText ? { screenshotText } : {}),
       country: market,
       ...(localization === null ? {} : { localization }),
+      listingCapturedAt: view?.capturedAt?.toISOString() ?? null,
     };
   }
 

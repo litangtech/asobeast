@@ -41,6 +41,8 @@ export const APPS: Readonly<Record<string, string>> = {
   "If it is gone for good, {0}": "如果它永远消失的话 {0}",
   Localization: "本地化",
   "Listing market": "上市市场",
+  "Last store metadata sync": "商店文案最近同步",
+  "Store metadata has not been synced yet.": "商店文案尚未同步。",
   "Search by market name or code": "搜索地区名称或代码",
   "No matching markets": "没有匹配的地区",
   "Listing language": "商店页面语言",

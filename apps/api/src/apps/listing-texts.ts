@@ -9,6 +9,7 @@ export interface ListingTexts {
   subtitle: string | null;
   summary: string | null;
   description: string;
+  capturedAt?: Date;
 }
 
 export const LISTING_TEXT_SELECT = {
@@ -17,6 +18,7 @@ export const LISTING_TEXT_SELECT = {
   subtitle: true,
   summary: true,
   description: true,
+  capturedAt: true,
 } as const;
 
 export async function latestListingTexts(

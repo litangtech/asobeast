@@ -143,6 +143,23 @@ test("shows the keyword field card of the viewed localization", async ({
   ).toHaveValue("nawyki,cel");
 });
 
+test("shows the sync time of the selected storefront language", async ({
+  page,
+}) => {
+  await page.goto("/apps/app-1/metadata?market=pl");
+
+  const time = page
+    .getByText("Last store metadata sync", { exact: true })
+    .locator("..")
+    .locator("time");
+  await expect(time).toHaveAttribute("datetime", "2026-12-09T04:08:39.000Z");
+  await page
+    .getByRole("combobox", { name: "Localization", exact: true })
+    .click();
+  await page.getByRole("option", { name: "Polish", exact: true }).click();
+  await expect(time).toHaveAttribute("datetime", "2026-12-09T04:09:41.000Z");
+});
+
 test.describe("suggested markets in the localization matrix", () => {
   test.describe.configure({ mode: "serial" });
   const LOCALES = APP_SUGGESTED_LOCALES_ID;

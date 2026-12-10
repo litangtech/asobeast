@@ -5853,6 +5853,7 @@
     },
     "/apps/{id}/metadata/audit": {
       "get": {
+        "description": "listingCapturedAt is the capture time of the public store listing used for the selected storefront and localization. It is null when no listing has been captured.",
         "operationId": "MetadataController_audit",
         "parameters": [
           {

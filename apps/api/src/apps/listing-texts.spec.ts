@@ -160,6 +160,7 @@ describe('latestLocalizedTexts', () => {
         subtitle: true,
         summary: true,
         description: true,
+        capturedAt: true,
         localization: true,
       },
     });

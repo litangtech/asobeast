@@ -24,10 +24,40 @@ import {
 import { editLocalizationHref } from "@/lib/app-localizations";
 import { queryMarket } from "@/lib/market";
 import { appLocalizationsOptions, metadataAuditOptions } from "@/lib/queries";
+import { useHydrated } from "@/lib/use-hydrated";
 import { CoverageTable } from "./CoverageTable";
 import { MetadataAssistantPanel } from "./MetadataAssistantPanel";
 import { ScreenshotCaptionsCard } from "./ScreenshotCaptionsCard";
 import { ScreenshotCaptionsSkeleton } from "./skeletons";
+
+function ListingCaptureTime({ value }: { value?: string | null }) {
+  const { language, text } = useUiLanguage();
+  const hydrated = useHydrated();
+  if (value === undefined) return null;
+  if (value === null) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        <UiText message="Store metadata has not been synced yet." />
+      </p>
+    );
+  }
+  const time = new Intl.DateTimeFormat(language, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+    timeZone: hydrated ? undefined : "UTC",
+  }).format(new Date(value));
+
+  return (
+    <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+      <span>{text("Last store metadata sync")}</span>
+      <time dateTime={value}>{time}</time>
+    </p>
+  );
+}
 
 function FieldSuggestion({
   id,
@@ -93,6 +123,7 @@ export function MetadataAuditView({
 
   return (
     <>
+      <ListingCaptureTime value={result.listingCapturedAt} />
       <section className="grid grid-cols-1 gap-4 @2xl/metadata:grid-cols-2">
         {result.fields.map((field) => (
           <MetadataFieldCard

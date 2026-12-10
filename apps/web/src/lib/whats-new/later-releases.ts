@@ -8,6 +8,11 @@ export const LATER_RELEASES: readonly Release[] = [
     summary: "Choose English or Simplified Chinese in Settings.",
     changes: [
       {
+        kind: "improved",
+        title: "See when store metadata last synced",
+        text: "The Metadata page shows when the selected market and language were last captured.",
+      },
+      {
         kind: "new",
         title: "Read product listings across markets",
         text: "Open an app from keyword search results or the competitor list to read its store description in another market or language.",
