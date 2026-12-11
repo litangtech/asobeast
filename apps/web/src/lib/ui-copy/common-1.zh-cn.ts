@@ -315,6 +315,9 @@ export const COMMON_1: Readonly<Record<string, string>> = {
   "Scores, audits and alerts": "计分、审计和警报",
   "Every keyword gets popularity, difficulty and opportunity scores, your listing gets an audit, and alerts reach you by email or webhook.":
     "每一个关键词都会受到欢迎，困难和机会分数，你的列表会得到审计，并通过电子邮件或 Webhook 传达警告。",
+  "Compare category chart trends across regions": "对比各地区的分类榜走势",
+  "Choose All regions in the category chart to see the tracked storefronts together, with a line for each region.":
+    "在分类榜走势中选择「全部地区」，即可在同一张图上查看各地区的排名曲线。",
   "Dashboard language preference": "格子语言偏好",
   "Choose English or Simplified Chinese in Settings.":
     "在设置中选择英语或简化中文。",

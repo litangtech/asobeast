@@ -34,8 +34,12 @@ describe("seriesDash", () => {
     expect(seriesDash(0)).toBeUndefined();
   });
 
-  it("wraps past the last slot", () => {
-    expect(seriesDash(CHART_SERIES_COUNT)).toBe(seriesDash(0));
+  it("distinguishes series that reuse the same color", () => {
+    const styles = Array.from(
+      { length: CHART_SERIES_COUNT ** 2 },
+      (_, index) => `${seriesColor(index)} ${seriesDash(index)}`,
+    );
+    expect(new Set(styles).size).toBe(CHART_SERIES_COUNT ** 2);
   });
 });
 

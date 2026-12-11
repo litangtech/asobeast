@@ -179,6 +179,15 @@ export const countryParser = createParser({
   },
 }).withDefault("");
 
+export const categoryMarketParser = createParser({
+  parse(value) {
+    return value === "all" ? value : countryParser.parse(value);
+  },
+  serialize(value: string) {
+    return value;
+  },
+}).withDefault("");
+
 export const matrixFilterParsers = {
   q: searchParser,
   vs: versusParser,

@@ -55,7 +55,11 @@ import { FUNNEL_SERIES_DAYS } from "@/lib/funnel";
 import { keywordScope, queryMarket, resolveMarket } from "@/lib/market";
 import { presetToRange } from "@/lib/ranges";
 import { ratesByMarket } from "@/lib/ratings-by-market";
-import { countryParser, marketParser, rangeParser } from "@/lib/search-params";
+import {
+  categoryMarketParser,
+  marketParser,
+  rangeParser,
+} from "@/lib/search-params";
 
 export default async function AppOverviewPage({
   params,
@@ -103,17 +107,21 @@ export default async function AppOverviewPage({
     queryClient.fetchQuery(appDetailOptions(id)),
     listingMarkets,
   ]);
-  const chartMarket =
-    countryParser.parseServerSide(sp.categoryMarket) || requested;
-  void queryClient.prefetchQuery(
-    categoryRanksOptions(
-      id,
-      presetToRange(categoryRange),
-      isStorefront(app.store, chartMarket)
-        ? queryMarket(chartMarket, app.country)
-        : undefined,
-    ),
+  const categoryMarket = categoryMarketParser.parseServerSide(
+    sp.categoryMarket,
   );
+  const chartMarket = categoryMarket || requested;
+  if (categoryMarket !== "all" || app.isCompetitor) {
+    void queryClient.prefetchQuery(
+      categoryRanksOptions(
+        id,
+        presetToRange(categoryRange),
+        isStorefront(app.store, chartMarket)
+          ? queryMarket(chartMarket, app.country)
+          : undefined,
+      ),
+    );
+  }
   const funnel = !app.isCompetitor;
   if (funnel) {
     void scope.then((country) =>

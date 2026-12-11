@@ -9,6 +9,11 @@ export const LATER_RELEASES: readonly Release[] = [
     changes: [
       {
         kind: "improved",
+        title: "Compare category chart trends across regions",
+        text: "Choose All regions in the category chart to see the tracked storefronts together, with a line for each region.",
+      },
+      {
+        kind: "improved",
         title: "See category chart trends by market",
         text: "Choose a storefront in the category chart to see its history and open the matching chart.",
       },

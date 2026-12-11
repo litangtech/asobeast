@@ -18,7 +18,8 @@ const SERIES_DASH = [
 ] as const;
 
 export function seriesDash(index: number): string | undefined {
-  return SERIES_DASH[index % SERIES_DASH.length];
+  const colorCycle = Math.floor(index / CHART_SERIES_COUNT);
+  return SERIES_DASH[(index + colorCycle) % SERIES_DASH.length];
 }
 
 export const CHART_HEIGHT = {

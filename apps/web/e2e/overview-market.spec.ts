@@ -212,6 +212,65 @@ test("shows the selected market chart and lets the trend switch markets", async 
   );
 });
 
+test("compares category chart lines across tracked regions", async ({
+  page,
+}) => {
+  await page.route(/\/api\/backend\/apps\/app-1\/category-ranks\?/, (route) => {
+    const country = new URL(route.request().url()).searchParams.get("country");
+    const position = country === "pl" ? 70 : 88;
+    const series = (collection: "free" | "grossing", current: number) => ({
+      collection,
+      genre: "6015",
+      genreName: "Finance",
+      current,
+      depth: 200,
+      points: [
+        { date: "2026-11-29", position: current + 5 },
+        { date: "2026-11-30", position: current },
+      ],
+    });
+
+    return route.fulfill({
+      json: {
+        series:
+          country === "jp"
+            ? []
+            : [series("free", position), series("grossing", position + 40)],
+      },
+    });
+  });
+
+  await page.goto("/apps/app-1?market=pl&categoryMarket=jp");
+  const trend = card(page, "Top charts position");
+  const markets = trend.getByRole("group", { name: "Category chart market" });
+  const compare = markets.getByRole("button", { name: "All regions" });
+  await compare.click();
+  await expect(compare).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/market=pl&categoryMarket=all/);
+
+  const chart = trend.getByRole("region", {
+    name: "Category chart position over time",
+  });
+  const legend = chart.getByRole("list", { name: "Charted series" });
+  await expect(legend.getByText("United States")).toBeVisible();
+  await expect(legend.getByText("Poland")).toBeVisible();
+  await expect(legend.getByRole("listitem")).toHaveCount(2);
+  await expect(chart.locator(".recharts-line-curve")).toHaveCount(2);
+
+  const grossing = trend.getByRole("tab", { name: "Grossing chart" });
+  await grossing.click();
+  await expect(grossing).toHaveAttribute("aria-selected", "true");
+  await expect(chart.locator(".recharts-line-curve")).toHaveCount(2);
+
+  await page.reload();
+  await expect(compare).toHaveAttribute("aria-pressed", "true");
+  await expect(legend.getByRole("listitem")).toHaveCount(2);
+
+  await markets.getByRole("button", { name: "JP" }).click();
+  await expect(trend.getByText("Category ranks · Japan")).toBeVisible();
+  await expect(trend.getByText("No category captures yet")).toBeVisible();
+});
+
 test("links the keyword discoveries of the scoped market", async ({ page }) => {
   await page.goto("/apps/app-1");
 

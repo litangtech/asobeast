@@ -224,6 +224,10 @@ export const APPS: Readonly<Record<string, string>> = {
   "Not captured yet": "尚未采集",
   "Category ranks · {0}": "分类排名 · {0}",
   "Category chart market": "分类榜地区",
+  "All regions": "全部地区",
+  "Chart type": "榜单类型",
+  "Primary category chart": "主分类榜",
+  "Category ranks could not be loaded for {0}.": "暂时无法加载{0}的分类排名。",
   "Top charts position": "分类榜走势",
   "Chart positions are captured by the daily pipeline.":
     "系统每天采集分类榜排名。",
