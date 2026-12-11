@@ -185,7 +185,7 @@ test("names no market on the cards of an app with one listing", async ({
   await expect(page.getByRole("combobox", { name: SWITCHER })).toHaveCount(0);
 });
 
-test("says which scope the cards that ignore the switcher count", async ({
+test("shows the selected market chart and lets the trend switch markets", async ({
   page,
 }) => {
   await page.goto("/apps/app-1?market=pl");
@@ -195,7 +195,21 @@ test("says which scope the cards that ignore the switcher count", async ({
       "All markets, judged against the home listing",
     ),
   ).toBeVisible();
-  await expect(card(page, "Category ranks · Home market")).toBeVisible();
+  const trend = card(page, "Top charts position");
+  await expect(trend.getByText("Category ranks · Poland")).toBeVisible();
+  const rank = trend.getByRole("link", { name: /#128/ });
+  await expect(rank).toHaveAttribute("href", /country=pl.*collection=grossing/);
+  const markets = trend.getByRole("group", { name: "Category chart market" });
+  await markets.getByRole("button", { name: "JP" }).click();
+  await expect(page).toHaveURL(/categoryMarket=jp/);
+  await expect(trend.getByText("No category captures yet")).toBeVisible();
+  await expect(rank).toHaveCount(0);
+  await markets.getByRole("button", { name: "US" }).click();
+  await expect(trend.getByText("Category ranks · United States")).toBeVisible();
+  await expect(trend.getByRole("link").first()).toHaveAttribute(
+    "href",
+    /country=us/,
+  );
 });
 
 test("links the keyword discoveries of the scoped market", async ({ page }) => {

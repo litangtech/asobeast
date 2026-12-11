@@ -196,8 +196,8 @@ export const appKeys = {
     [...appKeys.detail(id), "serp-movers", { days, country }] as const,
   marketCategoryRanks: (id: string) =>
     [...appKeys.detail(id), "category-ranks", "markets"] as const,
-  categoryRanks: (id: string, params: RangeParams) =>
-    [...appKeys.detail(id), "category-ranks", params] as const,
+  categoryRanks: (id: string, params: RangeParams, country?: string) =>
+    [...appKeys.detail(id), "category-ranks", { ...params, country }] as const,
   audit: (id: string) => [...appKeys.detail(id), "audit"] as const,
   auditHistory: (id: string, params: RangeParams) =>
     [...appKeys.detail(id), "audit-history", params] as const,
@@ -826,10 +826,14 @@ export const competitorAnalysisOptions = (id: string) =>
     queryFn: () => getCompetitorAnalysis(id),
   });
 
-export const categoryRanksOptions = (id: string, params: RangeParams) =>
+export const categoryRanksOptions = (
+  id: string,
+  params: RangeParams,
+  country?: string,
+) =>
   queryOptions({
-    queryKey: appKeys.categoryRanks(id, params),
-    queryFn: () => getCategoryRanks(id, params),
+    queryKey: appKeys.categoryRanks(id, params, country),
+    queryFn: () => getCategoryRanks(id, params, country),
   });
 
 export const marketCategoryRanksOptions = (id: string) =>

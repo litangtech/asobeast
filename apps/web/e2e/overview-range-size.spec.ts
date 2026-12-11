@@ -25,7 +25,7 @@ const RANGE_CARDS = [
   },
   {
     path: OVERVIEW,
-    label: "Category ranks · Home market",
+    label: "Top charts position",
     chart: "Category chart position over time",
     param: "categoryRange",
     endpoint: /\/apps\/app-1\/category-ranks\?/,

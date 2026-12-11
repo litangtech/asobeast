@@ -13,7 +13,7 @@ import {
 const headline = async (page: Page, id: string) => {
   await page.goto(`/apps/${id}`);
   const card = page.locator("[data-slot=card]").filter({
-    has: page.getByText("Category ranks · Home market", { exact: true }),
+    has: page.getByText("Top charts position", { exact: true }),
   });
   await expect(
     card.getByRole("region", { name: "Category chart position over time" }),
@@ -120,7 +120,7 @@ test("uses Chinese chart names in the headline and the trend legend", async ({
   await page.goto(`/apps/${APP_PAID_TOP_CHART_ID}`);
   const card = page
     .locator("[data-slot=card]")
-    .filter({ has: page.getByText("主市场分类排名", { exact: true }) });
+    .filter({ has: page.getByText("分类排名 · 美国", { exact: true }) });
   await expect(card.getByText("分类榜走势", { exact: true })).toBeVisible();
   await expect(
     card.getByRole("link", { name: /游戏付费榜.*第 2 名/ }),

@@ -3,8 +3,12 @@
 import { UiText, useUiLanguage } from "@/components/language/UiLanguage";
 import { Suspense, useDeferredValue } from "react";
 import Link from "next/link";
-import type { AppDetail, CategoryRankSeriesItem } from "@asobeast/shared";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+  isStorefront,
+  type AppDetail,
+  type CategoryRankSeriesItem,
+} from "@asobeast/shared";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useQueryState } from "nuqs";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import {
@@ -24,10 +28,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { RangePicker } from "@/components/rankings/RangePicker";
+import { MarketPills } from "@/components/layout/MarketPills";
+import { queryMarket } from "@/lib/market";
+import { uiCountry } from "@/lib/ui-formats";
 import { formatCategoryPosition, formatDayMonth } from "@/lib/format";
-import { appDetailOptions, categoryRanksOptions } from "@/lib/queries";
+import {
+  categoryRanksOptions,
+  marketCategoryRanksOptions,
+} from "@/lib/queries";
 import { presetToRange, RANGE_PRESETS, type RangePreset } from "@/lib/ranges";
-import { rangeParser } from "@/lib/search-params";
+import { countryParser, marketParser, rangeParser } from "@/lib/search-params";
 import { MAX_SERIES } from "@/components/charts/pivot";
 import {
   categoryChartLabel,
@@ -147,14 +157,20 @@ function CategoryTooltip({
 function HeaderStat({
   series,
   detail,
+  country,
 }: {
   series: CategoryRankSeriesItem[];
   detail: AppDetail;
+  country: string;
 }) {
   const { text } = useUiLanguage();
-  const headline = headlineSeries(series, detail.latestSnapshot?.price ?? null);
+  const price =
+    country === detail.country
+      ? (detail.latestSnapshot?.price ?? null)
+      : Number(series.some((item) => item.collection === "paid"));
+  const headline = headlineSeries(series, price);
   if (!headline) return null;
-  const href = headlineChartHref(headline, detail);
+  const href = headlineChartHref(headline, { store: detail.store, country });
 
   return (
     <p className="text-sm">
@@ -172,12 +188,23 @@ function HeaderStat({
   );
 }
 
-function CategoryRankBody({ id, range }: { id: string; range: RangePreset }) {
+function CategoryRankBody({
+  detail,
+  country,
+  range,
+}: {
+  detail: AppDetail;
+  country: string;
+  range: RangePreset;
+}) {
   const { text: uiLabel } = useUiLanguage();
   const { data } = useSuspenseQuery(
-    categoryRanksOptions(id, presetToRange(range)),
+    categoryRanksOptions(
+      detail.id,
+      presetToRange(range),
+      queryMarket(country, detail.country),
+    ),
   );
-  const { data: detail } = useSuspenseQuery(appDetailOptions(id));
 
   if (data.series.length === 0) {
     return (
@@ -193,7 +220,7 @@ function CategoryRankBody({ id, range }: { id: string; range: RangePreset }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <HeaderStat series={data.series} detail={detail} />
+      <HeaderStat series={data.series} detail={detail} country={country} />
       <ChartContainer
         config={chart.config}
         className={`${CHART_HEIGHT.tall} w-full`}
@@ -233,15 +260,30 @@ function CategoryRankBody({ id, range }: { id: string; range: RangePreset }) {
   );
 }
 
-export function CategoryRankCard({ id }: { id: string }) {
+export function CategoryRankCard({ detail }: { detail: AppDetail }) {
+  const { language, text } = useUiLanguage();
   const [range, setRange] = useQueryState("categoryRange", rangeParser);
+  const [overviewMarket] = useQueryState("market", marketParser);
+  const [chartMarket, setChartMarket] = useQueryState(
+    "categoryMarket",
+    countryParser,
+  );
+  const requested = chartMarket || overviewMarket;
+  const country = isStorefront(detail.store, requested)
+    ? requested
+    : detail.country;
+  const shownCountry = useDeferredValue(country);
   const shownRange = useDeferredValue(range);
+  const { data } = useQuery({
+    ...marketCategoryRanksOptions(detail.id),
+    enabled: !detail.isCompetitor,
+  });
 
   return (
     <Card>
       <CardHeader>
         <CardDescription>
-          <UiText message="Category ranks · Home market" />
+          {text("Category ranks · {0}", [uiCountry(language, shownCountry)])}
         </CardDescription>
         <CardTitle>
           <UiText message="Top charts position" />
@@ -254,9 +296,26 @@ export function CategoryRankCard({ id }: { id: string }) {
           />
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
+        {data && data.markets.length > 1 ? (
+          <MarketPills
+            ariaLabel={text("Category chart market")}
+            markets={data.markets}
+            value={country}
+            onChange={(next) => {
+              if (next)
+                void setChartMarket(
+                  next === (overviewMarket || detail.country) ? null : next,
+                );
+            }}
+          />
+        ) : null}
         <Suspense fallback={<ChartSkeleton height={CHART_HEIGHT.tall} />}>
-          <CategoryRankBody id={id} range={shownRange} />
+          <CategoryRankBody
+            detail={detail}
+            country={shownCountry}
+            range={shownRange}
+          />
         </Suspense>
       </CardContent>
     </Card>

@@ -28,6 +28,8 @@ export class CategoryRanksController {
     @Param('id') id: string,
     @Query() query: CategoryRankHistoryQueryDto,
   ): Promise<CategoryRankSeries> {
-    return this.categoryRanks.history(id, query);
+    return this.marketCategoryRanks.history(id, query, () =>
+      this.categoryRanks.history(id, query),
+    );
   }
 }

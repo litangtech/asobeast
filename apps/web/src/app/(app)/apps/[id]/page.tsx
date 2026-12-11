@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { isStorefront } from "@asobeast/shared";
 import { cookies } from "next/headers";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { ActionsSummaryCard } from "@/components/actions/ActionsSummaryCard";
@@ -54,7 +55,7 @@ import { FUNNEL_SERIES_DAYS } from "@/lib/funnel";
 import { keywordScope, queryMarket, resolveMarket } from "@/lib/market";
 import { presetToRange } from "@/lib/ranges";
 import { ratesByMarket } from "@/lib/ratings-by-market";
-import { marketParser, rangeParser } from "@/lib/search-params";
+import { countryParser, marketParser, rangeParser } from "@/lib/search-params";
 
 export default async function AppOverviewPage({
   params,
@@ -63,6 +64,7 @@ export default async function AppOverviewPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{
     categoryRange?: string | string[];
+    categoryMarket?: string | string[];
     market?: string | string[];
   }>;
 }) {
@@ -76,9 +78,6 @@ export default async function AppOverviewPage({
 
   const queryClient = getQueryClient();
   void queryClient.prefetchQuery(storeConnectionsOptions);
-  void queryClient.prefetchQuery(
-    categoryRanksOptions(id, presetToRange(categoryRange)),
-  );
   void queryClient.prefetchQuery(actionSummaryFor(id));
   void queryClient.prefetchQuery(
     actionsOptions({ status: ["OPEN"], limit: TOP_ACTION_LIMIT }, id),
@@ -104,6 +103,17 @@ export default async function AppOverviewPage({
     queryClient.fetchQuery(appDetailOptions(id)),
     listingMarkets,
   ]);
+  const chartMarket =
+    countryParser.parseServerSide(sp.categoryMarket) || requested;
+  void queryClient.prefetchQuery(
+    categoryRanksOptions(
+      id,
+      presetToRange(categoryRange),
+      isStorefront(app.store, chartMarket)
+        ? queryMarket(chartMarket, app.country)
+        : undefined,
+    ),
+  );
   const funnel = !app.isCompetitor;
   if (funnel) {
     void scope.then((country) =>
@@ -172,7 +182,7 @@ export default async function AppOverviewPage({
 
         <RankDistributionHistoryChart id={id} />
 
-        <CategoryRankCard id={id} />
+        <CategoryRankCard detail={app} />
 
         {ratesByMarket(app.store) ? (
           <RatingsByMarketCard

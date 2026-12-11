@@ -4449,10 +4449,26 @@ const routes: Route[] = [
     /^\/apps\/([^/]+)\/rank-distribution-history$/,
     (dataset) => dataset.rankDistributionHistory,
   ),
-  appRoute(
-    /^\/apps\/([^/]+)\/category-ranks$/,
-    (dataset) => dataset.categoryRanks,
-  ),
+  appRoute(/^\/apps\/([^/]+)\/category-ranks$/, (dataset, query) => {
+    if (query.get("country") === "jp") return { series: [] };
+    if (query.get("country") === "pl")
+      return {
+        series: [
+          {
+            collection: "grossing",
+            genre: "6015",
+            genreName: "Finance",
+            current: 128,
+            depth: 200,
+            points: [
+              { date: "2026-11-29", position: 140, depth: 200 },
+              { date: "2026-11-30", position: 128, depth: 200 },
+            ],
+          },
+        ],
+      };
+    return dataset.categoryRanks;
+  }),
   appRoute(/^\/apps\/([^/]+)\/category-ranks\/markets$/, () => ({
     markets: [
       {

@@ -9,6 +9,11 @@ export const LATER_RELEASES: readonly Release[] = [
     changes: [
       {
         kind: "improved",
+        title: "See category chart trends by market",
+        text: "Choose a storefront in the category chart to see its history and open the matching chart.",
+      },
+      {
+        kind: "improved",
         title: "See when store metadata last synced",
         text: "The Metadata page shows when the selected market and language were last captured.",
       },

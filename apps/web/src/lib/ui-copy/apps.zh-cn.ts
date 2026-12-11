@@ -222,7 +222,8 @@ export const APPS: Readonly<Record<string, string>> = {
   "Category chart": "分类榜单",
   "China mainland": "中国大陆",
   "Not captured yet": "尚未采集",
-  "Category ranks · Home market": "主市场分类排名",
+  "Category ranks · {0}": "分类排名 · {0}",
+  "Category chart market": "分类榜地区",
   "Top charts position": "分类榜走势",
   "Chart positions are captured by the daily pipeline.":
     "系统每天采集分类榜排名。",

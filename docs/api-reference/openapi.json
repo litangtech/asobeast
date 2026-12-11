@@ -4564,6 +4564,17 @@
             }
           },
           {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "description": "The storefront to read. Defaults to the home storefront.",
+            "schema": {
+              "pattern": "^[a-z]{2}$",
+              "example": "jp",
+              "type": "string"
+            }
+          },
+          {
             "name": "from",
             "required": false,
             "in": "query",

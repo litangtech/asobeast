@@ -21,10 +21,7 @@ import { LATEST_HOME_LISTING } from '../apps/listing';
 import { type ChartRef, isRankedIn, rankedChartsOf } from './ranked-charts';
 import { ChartAlertsService } from './chart-alerts.service';
 import { chartMoveScope } from './chart-move-scope';
-
-const DEFAULT_HISTORY_DAYS = 90;
-const MAX_HISTORY_DAYS = 365;
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { categoryHistoryRange } from './category-history-range';
 
 export interface CategoryBucket {
   collection: CategoryCollection;
@@ -195,15 +192,8 @@ export class CategoryRanksService {
       throw new NotFoundException(`App ${appId} not found`);
     }
 
-    const to = query.to ? new Date(query.to) : utcToday();
-    const earliest = new Date(to.getTime() - MAX_HISTORY_DAYS * DAY_MS);
-    const requestedFrom = query.from
-      ? new Date(query.from)
-      : new Date(to.getTime() - DEFAULT_HISTORY_DAYS * DAY_MS);
-    const from = requestedFrom < earliest ? earliest : requestedFrom;
-
     const ranks = await this.prisma.categoryRank.findMany({
-      where: { appId, date: { gte: from, lte: to } },
+      where: { appId, date: categoryHistoryRange(query) },
       orderBy: [{ collection: 'asc' }, { genre: 'asc' }, { date: 'asc' }],
       select: {
         collection: true,

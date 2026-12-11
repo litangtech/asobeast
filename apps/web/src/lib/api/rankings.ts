@@ -46,10 +46,12 @@ export function getSerpMovers(
 export function getCategoryRanks(
   appId: string,
   { from, to }: RangeParams = {},
+  country?: string,
 ): Promise<CategoryRankSeries> {
   const params = new URLSearchParams();
   if (from) params.set("from", from);
   if (to) params.set("to", to);
+  if (country) params.set("country", country);
   return apiFetch<CategoryRankSeries>(
     withQuery(`/apps/${appId}/category-ranks`, params),
   );

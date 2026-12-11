@@ -2,9 +2,12 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   chartGenreName,
+  assertStorefront,
   isChartGenre,
   OVERALL_GENRE,
   type ChartKey,
+  type CategoryRankSeries,
+  type CategoryRankSeriesItem,
   type MarketCategoryCapture,
   type MarketCategoryRank,
   type MarketCategoryRanks,
@@ -26,6 +29,8 @@ import {
   primaryGenreName,
 } from '../store-providers/raw-facts';
 import type { CategoryBucket } from './category-ranks.service';
+import { categoryHistoryRange } from './category-history-range';
+import type { CategoryRankHistoryQueryDto } from './dto/category-rank-history-query.dto';
 
 interface ListedApp {
   id: string;
@@ -62,6 +67,78 @@ function chartOf(store: Store, raw: Prisma.JsonValue): MarketChart | null {
 @Injectable()
 export class MarketCategoryRanksService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async history(
+    appId: string,
+    query: CategoryRankHistoryQueryDto,
+    home: () => Promise<CategoryRankSeries>,
+  ): Promise<CategoryRankSeries> {
+    const country = query.country;
+    if (!country) return home();
+    const app = await this.prisma.app.findFirst({
+      where: { id: appId },
+      select: {
+        id: true,
+        store: true,
+        storeAppId: true,
+        country: true,
+        unlistedMarkets: true,
+      },
+    });
+    if (!app) throw new NotFoundException(`App ${appId} not found`);
+    assertStorefront(app.store, country);
+    if (country === app.country) return home();
+
+    const chart = await this.primaryChart(app, country);
+    if (!chart) return { series: [] };
+    const keys = ([chart.collection, 'grossing'] as const).map((collection) =>
+      chartKeyOf({ store: app.store, country, genre: chart.genre, collection }),
+    );
+    const rows = await this.prisma.chartCapture.findMany({
+      where: {
+        OR: keys,
+        date: categoryHistoryRange(query),
+        entries: { some: {} },
+      },
+      orderBy: { date: 'asc' },
+      select: {
+        collection: true,
+        date: true,
+        depth: true,
+        entries: {
+          where: { storeAppId: app.storeAppId },
+          orderBy: { position: 'asc' },
+          take: 1,
+          select: { position: true },
+        },
+      },
+    });
+    const series: CategoryRankSeriesItem[] = keys.flatMap(
+      ({ collection, genre }) => {
+        const points = rows
+          .filter((row) => row.collection === collection)
+          .map((row) => ({
+            date: toDateKey(row.date),
+            position: row.entries[0]?.position ?? null,
+            depth: row.depth,
+          }));
+        const last = points.at(-1);
+        return last
+          ? [
+              {
+                collection,
+                genre,
+                genreName: chart.genreName,
+                points,
+                current: last.position,
+                depth: last.depth,
+              },
+            ]
+          : [];
+      },
+    );
+    return { series };
+  }
 
   async buckets(
     targets: readonly MarketListingTarget[],
