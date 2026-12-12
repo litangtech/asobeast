@@ -4529,12 +4529,14 @@ const routes: Route[] = [
         return json(res, 200, [
           {
             ...fixture,
+            storeAppId: "777000020",
             markets: ["us", "kr"],
             latestSnapshot: country === "kr" ? korea : home,
           },
           {
             ...fixture,
             id: "local-rival",
+            storeAppId: "777000021",
             name: "Korean Focus",
             markets: ["kr"],
             latestSnapshot: country === "kr" ? null : home,

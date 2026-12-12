@@ -89,3 +89,64 @@ test("shows ratings only from the selected competitor market", async ({
     0,
   );
 });
+
+test("opens competitor details from the card in the appropriate market", async ({
+  page,
+}) => {
+  await page.context().addCookies([
+    {
+      name: "e2e-competitor-markets",
+      value: "1",
+      url: "http://localhost:3000",
+    },
+  ]);
+  await page.route("**/api/backend/store/product-listing?*", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const country = query.get("country");
+    return route.fulfill({
+      json: {
+        title: "Competitor listing",
+        subtitle: null,
+        shortDescription: null,
+        description: `Listing ${query.get("storeAppId")} in ${country}`,
+        releaseNotes: null,
+        iconUrl: null,
+        version: null,
+        country,
+        localization: null,
+        capturedAt: new Date().toISOString(),
+        source: "store",
+      },
+    });
+  });
+
+  await page.goto("/apps/app-1/competitors?competitorMarket=kr");
+  const tracked = page.getByRole("region", {
+    name: "Track the apps you rank against",
+  });
+  const name = tracked.getByRole("button", {
+    name: "Rival Focus",
+    exact: true,
+  });
+  await name.click();
+  const dialog = page.getByRole("dialog", { name: "Product perspective" });
+  await expect(dialog.getByText("Listing 777000020 in kr")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(name).toBeFocused();
+
+  await tracked.getByRole("button", { name: "All competitors 3" }).click();
+  const card = tracked.locator('[data-slot="card"]').filter({
+    has: page.getByRole("button", { name: "Korean Focus", exact: true }),
+  });
+  await card.click({ position: { x: 30, y: 30 } });
+  await expect(dialog.getByText("Listing 777000021 in kr")).toBeVisible();
+  await expect(page).toHaveURL(/\/apps\/app-1\/competitors$/);
+
+  await page.keyboard.press("Escape");
+  await card.getByRole("button", { name: "Manage markets" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Manage markets" }),
+  ).toBeVisible();
+  await expect(dialog).toBeHidden();
+});

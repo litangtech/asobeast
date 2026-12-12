@@ -9,6 +9,11 @@ export const LATER_RELEASES: readonly Release[] = [
     changes: [
       {
         kind: "improved",
+        title: "Open details from a competitor card",
+        text: "Click a tracked competitor to see its store listing in the selected market.",
+      },
+      {
+        kind: "improved",
         title: "Compare category chart trends across regions",
         text: "Choose All regions in the category chart to see the tracked storefronts together, with a line for each region.",
       },

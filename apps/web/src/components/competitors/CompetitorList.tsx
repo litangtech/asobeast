@@ -54,6 +54,7 @@ import {
 } from "@/lib/format";
 import { useSingleFlight } from "@/lib/single-flight";
 import { exportCompetitors } from "./competitor-csv";
+import { CompetitorName } from "./CompetitorName";
 import { AddCompetitorForm } from "./AddCompetitorForm";
 import { CompetitorMarketManager, marketsOf } from "./CompetitorMarketManager";
 
@@ -71,21 +72,28 @@ function CompetitorCard({
   showMissingRating,
   canManageMarkets,
   canRemoveAll,
-  country,
+  market,
+  homeCountry,
 }: {
   id: string;
   competitor: CompetitorItem;
   showMissingRating: boolean;
   canManageMarkets: boolean;
   canRemoveAll: boolean;
-  country: string;
+  market: string | null;
+  homeCountry: string;
 }) {
   const { text: uiLabel } = useUiLanguage();
   const queryClient = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const card = useRef<HTMLDivElement>(null);
   const { handOff, onCloseAutoFocus } = useCloseFocusHandoff();
-  const name = competitor.name ?? "Untitled app";
+  const name = competitor.name ?? uiLabel("Untitled app");
+  const markets = marketsOf(competitor);
+  const productCountry =
+    market ??
+    (markets.includes(homeCountry) ? homeCountry : markets[0]) ??
+    homeCountry;
   const snapshot = competitor.latestSnapshot;
 
   const mutation = useMutation({
@@ -103,17 +111,21 @@ function CompetitorCard({
   const removeOnce = useSingleFlight(mutation);
 
   return (
-    <Card ref={card} className="gap-0 p-4">
+    <Card ref={card} className="relative gap-0 p-4">
       <div className="flex items-start gap-4">
         <AppIcon src={competitor.iconUrl} name={competitor.name} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="truncate font-medium">{name}</span>
+            <CompetitorName
+              name={name}
+              competitor={competitor}
+              country={productCountry}
+            />
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="secondary" className="w-fit">
                 {storeLabel(competitor.store)}
               </Badge>
-              {marketsOf(competitor).map((market) => (
+              {markets.map((market) => (
                 <Badge
                   key={market}
                   variant="outline"
@@ -142,23 +154,15 @@ function CompetitorCard({
             {snapshot?.version ? <span>v{snapshot.version}</span> : null}
           </div>
         </div>
-        {competitor.storeAppId ? (
-          <ProductPerspectiveDialog
-            product={{
-              store: competitor.store,
-              storeAppId: competitor.storeAppId,
-            }}
-            country={country}
-            title={competitor.name ?? uiLabel("Untitled app")}
-          />
-        ) : null}
         {canManageMarkets && (
-          <CompetitorMarketManager
-            id={id}
-            store={competitor.store}
-            country={country}
-            competitor={competitor}
-          />
+          <div className="relative z-10">
+            <CompetitorMarketManager
+              id={id}
+              store={competitor.store}
+              country={market ?? homeCountry}
+              competitor={competitor}
+            />
+          </div>
         )}
         {canRemoveAll && (
           <AlertDialog
@@ -172,6 +176,7 @@ function CompetitorCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
+                className="relative z-10"
                 aria-label={uiLabel("Remove {0}", [name])}
               >
                 <Trash2 />
@@ -399,7 +404,8 @@ export function CompetitorList({
             showMissingRating={selected !== null && marketReady}
             canManageMarkets={isOwner}
             canRemoveAll={selected === null}
-            country={selected ?? app.country}
+            market={selected}
+            homeCountry={app.country}
           />
         ))}
       </div>
