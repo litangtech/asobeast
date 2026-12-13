@@ -48,6 +48,43 @@ test("follows the market switcher", async ({ page }) => {
   await request;
   await expect(page).toHaveURL(/market=pl/);
   await expect(tile(page, "PL", "Impressions")).toContainText("2,100");
+  await tile(page, "PL", "Conversion").getByRole("button").click();
+  await expect(page.getByRole("dialog", { name: "Conversion" })).toContainText(
+    "42 ÷ 1,750 ≈ 2.4%",
+  );
+});
+
+test("explains each App Store metric next to its value in Chinese", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.context().addCookies([
+    {
+      name: "asobeast_language",
+      value: "zh-CN",
+      url: "http://localhost:3000",
+    },
+  ]);
+  await page.goto("/apps/app-1");
+  const funnel = card(page, "商店转化漏斗 · 所有市场");
+  for (const [label, detail] of [
+    ["曝光量", "同一人多次看到会重复计数"],
+    ["产品页浏览次数", "打开应用内活动页不会计入"],
+    ["「获取」点击次数", "用户仍可能取消下载"],
+    ["转化率", "各行去重曝光人数之和"],
+  ] as const) {
+    const trigger = funnel.getByRole("button", { name: `查看${label}说明` });
+    await trigger.click();
+    const help = page.getByRole("dialog", { name: label, exact: true });
+    await expect(help).toContainText(detail);
+    await expect(help).toContainText("App Store Connect");
+    if (label === "转化率") {
+      await expect(help).toContainText("385 ÷ 12,345 ≈ 3.1%");
+    }
+    await page.keyboard.press("Escape");
+    await expect(help).toBeHidden();
+    await expect(trigger).toBeFocused();
+  }
 });
 
 test("sends an owner without a connection to integrations", async ({
@@ -147,6 +184,12 @@ test("shows the google play funnel with visitors, acquisitions and conversion", 
   await expect(tiles.filter({ hasText: "Conversion" })).toContainText("5.0%");
   await expect(funnel).not.toContainText("Impressions");
   await expect(funnel).toContainText("Search: 65% of store listing visitors.");
+
+  await funnel.getByRole("button", { name: "How to read Conversion" }).click();
+  const conversion = page.getByRole("dialog", { name: "Conversion" });
+  await expect(conversion).toContainText("112 ÷ 2,240 ≈ 5.0%");
+  await expect(conversion).toContainText("store listing visitors");
+  await page.keyboard.press("Escape");
 
   await funnel.getByRole("button", { name: "About the store funnel" }).click();
   await expect(

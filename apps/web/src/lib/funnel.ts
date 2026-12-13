@@ -16,6 +16,7 @@ export type FunnelState = "off" | "waiting" | "ready";
 export interface FunnelTile {
   label: string;
   metric: keyof StoreFunnelChange;
+  explanation: string;
 }
 
 export interface FunnelCopy {
@@ -37,16 +38,50 @@ export const FUNNEL_GETS_LABEL: Record<Store, string> = {
 };
 
 const APP_STORE_TILES: FunnelTile[] = [
-  { label: "Impressions", metric: "impressions" },
-  { label: "Product page views", metric: "pageViews" },
-  { label: FUNNEL_GETS_LABEL.APP_STORE, metric: "gets" },
-  { label: "Conversion", metric: "conversion" },
+  {
+    label: "Impressions",
+    metric: "impressions",
+    explanation:
+      "Each time someone sees your app icon in a list, such as search results or a chart, Apple counts an impression. Repeated views count separately.",
+  },
+  {
+    label: "Product page views",
+    metric: "pageViews",
+    explanation:
+      "Each time someone opens your App Store product page, Apple counts a view. This includes repeat visits and excludes pages for in-app events.",
+  },
+  {
+    label: FUNNEL_GETS_LABEL.APP_STORE,
+    metric: "gets",
+    explanation:
+      "Apple counts taps on Get, Buy or Pre-order, including taps directly in search results. A tap can occur without a completed download.",
+  },
+  {
+    label: "Conversion",
+    metric: "conversion",
+    explanation:
+      "AsoBeast divides Get taps by the sum of unique impression counts. Apple counts each person once per report row, so the same person can count again on another day or from another source.",
+  },
 ];
 
 const PLAY_TILES: FunnelTile[] = [
-  { label: "Store listing visitors", metric: "pageViews" },
-  { label: FUNNEL_GETS_LABEL.GOOGLE_PLAY, metric: "gets" },
-  { label: "Conversion", metric: "conversion" },
+  {
+    label: "Store listing visitors",
+    metric: "pageViews",
+    explanation:
+      "People who visited your Google Play listing without having your app installed.",
+  },
+  {
+    label: FUNNEL_GETS_LABEL.GOOGLE_PLAY,
+    metric: "gets",
+    explanation:
+      "People who installed your app after visiting its Google Play listing.",
+  },
+  {
+    label: "Conversion",
+    metric: "conversion",
+    explanation: "AsoBeast divides acquisitions by store listing visitors.",
+  },
 ];
 
 export const FUNNEL_COPY: Record<Store, FunnelCopy> = {

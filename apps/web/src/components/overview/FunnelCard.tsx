@@ -18,7 +18,7 @@ import {
 import { TrendChip } from "@/components/ui/delta-chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatTile, StatTileGroup } from "@/components/ui/stat-tile";
-import { formatDate } from "@/lib/format";
+import { uiDate } from "@/lib/ui-formats";
 import {
   FUNNEL_COPY,
   FUNNEL_HEADLINE_DAYS,
@@ -36,7 +36,7 @@ import {
   appStateLabel,
   STORE_CONNECTIONS_PATH,
 } from "@/lib/store-connection-copy";
-import { FunnelHelp } from "./FunnelHelp";
+import { FunnelHelp, FunnelMetricHelp } from "./FunnelHelp";
 import { FunnelTilesSkeleton } from "./skeletons";
 
 const CONNECT_LINK =
@@ -108,6 +108,7 @@ function NotConnected({ id, store }: { id: string; store: Store }) {
 }
 
 function FunnelTiles({ report }: { report: StoreFunnelReport }) {
+  const { language, text } = useUiLanguage();
   const headline = windowOf(report, FUNNEL_HEADLINE_DAYS);
   const week = windowOf(report, 7);
   const share = searchShare(report, headline);
@@ -120,7 +121,14 @@ function FunnelTiles({ report }: { report: StoreFunnelReport }) {
         {funnelTiles(report).map((tile) => (
           <StatTile
             key={tile.label}
-            label={tile.label}
+            label={text(tile.label)}
+            info={
+              <FunnelMetricHelp
+                store={report.store}
+                tile={tile}
+                counts={headline?.current ?? null}
+              />
+            }
             value={
               tile.metric === "conversion"
                 ? formatConversion(headline?.current?.conversion ?? null)
@@ -144,11 +152,21 @@ function FunnelTiles({ report }: { report: StoreFunnelReport }) {
         ))}
       </StatTileGroup>
       <p className="text-caption text-muted-foreground">
-        {`${share === null ? "" : `Search: ${share}% of ${copy.base}. `}${
-          headline && settled
-            ? `Last 28 complete days through ${formatDate(headline.to)}, against the 28 before.`
-            : copy.freshness
-        }`}
+        {share !== null && (
+          <UiText
+            message="Search: {0}% of {1}."
+            values={[share, text(copy.base)]}
+            trailing
+          />
+        )}
+        {headline && settled ? (
+          <UiText
+            message="Last 28 complete days through {0}, against the 28 before."
+            values={[uiDate(language, headline.to, "date")]}
+          />
+        ) : (
+          <UiText message={copy.freshness} />
+        )}
       </p>
     </div>
   );
@@ -167,11 +185,12 @@ function FunnelBody({ id }: { id: string }) {
 }
 
 export function FunnelCard({ id, store }: { id: string; store: Store }) {
+  const { text } = useUiLanguage();
   const { country, switchable } = useKeywordScope(id);
   const { data: connections } = useSuspenseQuery(storeConnectionsOptions);
   if (!connections.available) return null;
   const market = switchable
-    ? ` · ${country?.toUpperCase() ?? "All markets"}`
+    ? ` · ${country?.toUpperCase() ?? text("All markets")}`
     : "";
 
   return (

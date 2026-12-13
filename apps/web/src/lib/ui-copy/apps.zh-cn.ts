@@ -241,9 +241,9 @@ export const APPS: Readonly<Record<string, string>> = {
   "{0} reports nothing for this app yet: {1}.": "{0}报告没有这个应用:{1}。",
   "Verify in Integrations": "在整合中校验",
   "Connect in Integrations": "整合中的连接",
-  "Store funnel{0}": "储存漏斗{0}",
-  "About the store funnel": "关于商店的漏斗",
-  "Read how the numbers are read": "读取数字读取方式",
+  "Store funnel{0}": "商店转化漏斗{0}",
+  "About the store funnel": "商店转化漏斗说明",
+  "Read how the numbers are read": "查看完整统计说明",
   "The gap summary could not be loaded.": "无法加载空白摘要。",
   "Gaps against your competitors": "与竞品的对立",
   "About the gap line": "关于空白线",
@@ -299,14 +299,45 @@ export const APPS: Readonly<Record<string, string>> = {
   Movement: "移动",
   "Changes 7d": "变动 7d",
   Description: "说明",
-  "Impressions, product page views and Get taps come from Apple's App Store Discovery and Engagement report through the App Store Connect key connected in Integrations. Conversion is Get taps divided by unique impressions.":
-    "印象、产品页面浏览量和取用量来自苹果的 Appre 发现与参与报告，是通过整合中连接的 App Store 连接密钥。转换是获取用独特印象分割的窃听量。",
-  "Apple drops rows under five users and adds small noise, and a day is final three days later. Totals add unique counts across markets and sources, so they read slightly high.":
-    "苹果在5个用户之下下划一行，增加小噪音，三天后一天是最后一天。总计在市场和来源之间增加了独特的数字，因此他们读起来略高。",
-  "Store listing visitors and acquisitions come from the monthly store performance files Play Console writes to its Cloud Storage bucket, read through the Google Play connection in Integrations. Conversion is acquisitions divided by visitors.":
-    "存储访问者和购买者名单来自每月的商店性能文件Play Console 写给它的云存水桶，通过Google Play 连接集成读取。转换由访问者分割。",
+  "How to read {0}": "查看{0}说明",
+  "Each time someone sees your app icon in a list, such as search results or a chart, Apple counts an impression. Repeated views count separately.":
+    "用户每次在搜索结果、排行榜等列表中看到应用图标，都会计为一次曝光。同一人多次看到会重复计数。",
+  "Each time someone opens your App Store product page, Apple counts a view. This includes repeat visits and excludes pages for in-app events.":
+    "用户每次打开应用的 App Store 产品页，都会计为一次浏览。重复访问会计入，打开应用内活动页不会计入。",
+  "Apple counts taps on Get, Buy or Pre-order, including taps directly in search results. A tap can occur without a completed download.":
+    "统计用户点击「获取」「购买」或「预订」按钮的次数，包括直接在搜索结果中点击。点击后，用户仍可能取消下载。",
+  "AsoBeast divides Get taps by the sum of unique impression counts. Apple counts each person once per report row, so the same person can count again on another day or from another source.":
+    "转化率 =「获取」点击次数 ÷ 各行去重曝光人数之和。Apple 在每行报表内去重，同一人在不同日期或通过不同来源看到应用，仍可能被多次计入。",
+  "People who visited your Google Play listing without having your app installed.":
+    "访问 Google Play 商店详情页时尚未安装该应用的用户数。",
+  "People who installed your app after visiting its Google Play listing.":
+    "访问 Google Play 商店详情页后安装应用的用户数。",
+  "AsoBeast divides acquisitions by store listing visitors.":
+    "转化率 = 访问后安装应用的用户数 ÷ 商店详情页访客数。",
+  "A dash means the data is missing or the denominator is zero.":
+    "数据缺失或分母为零时，转化率显示为「—」。",
+  "AsoBeast reads the App Store Discovery and Engagement report from App Store Connect.":
+    "数据来自 App Store Connect 的《App Store 发现与互动》报告。",
+  "Apple can take up to three days to finalize a day’s data. Privacy protections can affect small counts.":
+    "Apple 通常需要最多 3 天确认当天的数据。出于隐私保护，样本量较小的统计结果可能会被隐藏或调整。",
+  "AsoBeast reads the monthly store performance files from Google Play Console.":
+    "数据来自 Google Play Console 的商店表现月报。",
+  "The main figures cover 28 days. The 7d and 28d percentages compare each period with the same number of days immediately before it.":
+    "主数字统计最近 28 天的数据。7d 和 28d 分别表示最近 7 天、28 天与前一个等长时段相比的变化幅度。",
   "A market reads the country file and All markets the traffic source file, so the two split sources differently. Google posts a day three to seven days later and changed how it counts visitors and acquisitions on July 10, 2026, so compare periods on the same side of that date.":
-    "一个市场读取了国家档案，所有市场都读取了交通源文件，因此两个分裂的资料来源不同。谷歌在3至7天后张贴了一天，并改变了2026年7月10日访问者和收购者的数量，因此比较了该日同一侧的时间。",
+    "单个地区使用分地区报表，全部地区使用流量来源报表。Google 通常延迟 3 至 7 天发布数据。2026 年 7 月 10 日起访客和安装的统计口径有变化，跨此日期比较时需留意。",
+  impressions: "曝光量",
+  "store listing visitors": "商店详情页访客",
+  "Search: {0}% of {1}.": "搜索带来的{1}占 {0}%。",
+  "Last 28 complete days through {0}, against the 28 before.":
+    "统计截至 {0} 的最近 28 个完整日，与此前 28 天对比。",
+  "Apple finishes a day within three days; the newest days may still grow.":
+    "Apple 会在 3 天内确认当天的数据，最近几天的数字可能继续增加。",
+  "Google posts a day three to seven days later; counting changed on July 10, 2026.":
+    "Google 通常延迟 3 至 7 天发布数据。统计口径于 2026 年 7 月 10 日调整。",
+  "See how each store metric is counted": "查看商店各项指标的统计方式",
+  "Open the info button beside a metric to see what it counts. The conversion explanation shows the calculation for your selected market.":
+    "点击指标旁的说明按钮即可查看统计方式。转化率说明还会显示所选地区的实际算式。",
   "Category ranks": "职类军衔",
   "Top 1": "顶级 1",
   "Top 50": "前50名",

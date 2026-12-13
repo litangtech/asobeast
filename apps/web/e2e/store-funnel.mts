@@ -84,7 +84,10 @@ export const APP_1_FUNNEL = report("app-1", {});
 export const APP_1_FUNNEL_PL = report("app-1", {
   country: "pl",
   points: points(20, 10),
-  windows: windowsOf(counts(2_100, 180, 42, 0.02), "measured"),
+  windows: windowsOf(
+    { ...counts(2_100, 180, 42, 0.024), uniqueImpressions: 1_750 },
+    "measured",
+  ),
 });
 
 export const APP_LONG_FUNNEL = report("app-long", {

@@ -9,6 +9,11 @@ export const LATER_RELEASES: readonly Release[] = [
     changes: [
       {
         kind: "improved",
+        title: "See how each store metric is counted",
+        text: "Open the info button beside a metric to see what it counts. The conversion explanation shows the calculation for your selected market.",
+      },
+      {
+        kind: "improved",
         title: "Open details from a competitor card",
         text: "Click a tracked competitor to see its store listing in the selected market.",
       },
